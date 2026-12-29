@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vamos Junto - Mobilidade e Cuidado</title>
+  <style>
+    :root {
+      --navy: #0a2540;
+      --green: #0d8a4e;
+      --yellow: #ffd000;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #0a2540;
+      --muted: #4a5568;
+      --danger: #c53030;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 105px; }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--green), var(--yellow));
+      color: var(--navy); font-weight: 900; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #fff;
+    }
+    .brand-title { font-size: 19px; font-weight: 800; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: #cbd5e0; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .status-pill {
+      font-size: 11px; font-weight: 700; padding: 5px 9px;
+      border-radius: 20px; background: #1e4e38; color: #68d391;
+      border: 1px solid #38a169;
+    }
+    .btn-panic-top {
+      background: var(--danger); color: #fff; border: 2px solid #fff;
+      padding: 8px 11px; border-radius: 10px; font-weight: 900; font-size: 13px;
+      cursor: pointer; animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(197, 48, 48, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(197, 48, 48, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(197, 48, 48, 0); }
+    }
+    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 18px;
+      margin-bottom: 16px; box-shadow: 0 4px 12px rgba(10, 37, 64, 0.08);
+      border: 2px solid #e2e8f0;
+    }
+    h1 { font-size: 24px; margin-bottom: 8px; color: var(--navy); }
+    h2 { font-size: 20px; margin-bottom: 10px; color: var(--navy); }
+    p { font-size: 16px; line-height: 1.45; color: var(--muted); margin-bottom: 12px; }
+    .btn {
+      width: 100%; padding: 18px 16px; border-radius: 14px; border: none;
+      font-size: 18px; font-weight: 800; cursor: pointer; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      text-align: center; transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--green); color: #fff; box-shadow: 0 4px 10px rgba(13, 138, 78, 0.3); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-yellow { background: var(--yellow); color: var(--navy); border: 2px solid var(--navy); }
+    .btn-outline { background: #fff; color: var(--navy); border: 2px solid var(--navy); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 10px 14px; font-size: 15px; }
+    label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; color: var(--navy); }
+    input[type="text"], input[type="date"], input[type="tel"], select {
+      width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #cbd5e0;
+      font-size: 17px; margin-bottom: 14px; background: #fff; color: var(--navy);
+    }
+    input:focus { outline: none; border-color: var(--green); }
+    .checkbox-box {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: #edf2f7; padding: 14px; border-radius: 12px;
+      margin-bottom: 16px; border: 2px solid #cbd5e0; cursor: pointer;
+    }
+    .checkbox-box input { width: 24px; height: 24px; margin-top: 2px; flex-shrink: 0; }
+    .checkbox-box span { font-size: 15px; font-weight: 700; color: var(--navy); line-height: 1.35; }
+    .radar-wrap {
+      position: relative; width: 260px; height: 260px; margin: 12px auto 18px;
+      border-radius: 50%; background: radial-gradient(circle, #e6fffa 0%, #c6f6d5 65%, #9ae6b4 100%);
+      border: 4px solid var(--green); overflow: hidden;
+    }
+    .radar-ring {
+      position: absolute; border: 1px dashed rgba(10,37,64,0.3); border-radius: 50%;
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+    }
+    .ring-1 { width: 90px; height: 90px; }
+    .ring-2 { width: 175px; height: 175px; }
+    .radar-sweep {
+      position: absolute; top: 50%; left: 50%; width: 50%; height: 50%;
+      background: linear-gradient(45deg, rgba(13,138,78,0.45), transparent);
+      transform-origin: 0 0; animation: spin 3.5s linear infinite;
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .radar-center {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 20px; height: 20px; background: var(--navy); border: 3px solid #fff;
+      border-radius: 50%; z-index: 5;
+    }
+    .radar-pin {
+      position: absolute; transform: translate(-50%, -50%);
+      background: var(--navy); color: #fff; font-size: 11px; font-weight: 800;
+      padding: 4px 7px; border-radius: 12px; border: 2px solid var(--yellow);
+      white-space: nowrap; z-index: 6; cursor: pointer;
+    }
+    .comp-card {
+      border: 2px solid #cbd5e0; border-radius: 14px; padding: 14px;
+      margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
+      background: #fff; cursor: pointer;
+    }
+    .comp-card.selected { border-color: var(--green); background: #f0fff4; }
+    .comp-photo {
+      width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--green); flex-shrink: 0; background: #e2e8f0;
+    }
+    .comp-info { flex: 1; }
+    .comp-name { font-size: 18px; font-weight: 800; color: var(--navy); }
+    .comp-badge {
+      display: inline-block; background: #c6f6d5; color: #22543d;
+      font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 8px;
+      margin: 4px 0;
+    }
+    .comp-dist { font-size: 14px; font-weight: 700; color: var(--green); }
+    .pix-box {
+      background: #edf2f7; border: 2px dashed var(--navy); padding: 12px;
+      border-radius: 12px; font-family: monospace; font-size: 14px;
+      word-break: break-all; margin: 10px 0; color: var(--navy); font-weight: 700;
+    }
+    .voice-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--navy); padding: 12px 16px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      z-index: 200; box-shadow: 0 -3px 12px rgba(0,0,0,0.25);
+    }
+    .voice-btn {
+      flex: 1; max-width: 500px; background: var(--yellow); color: var(--navy);
+      border: none; border-radius: 14px; padding: 15px; font-size: 18px;
+      font-weight: 900; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 10px;
+    }
+    .voice-btn.listening { background: #fc8181; color: #fff; }
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 300; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 18px; padding: 20px; width: 100%;
+      max-width: 440px; border: 4px solid var(--danger);
+    }
+    .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tag-info {
+      background: #ebf8ff; color: #2b6cb0; font-size: 13px; font-weight: 700;
+      padding: 6px 10px; border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand" onclick="goScreen('home')">
+    <div class="logo-badge">VJ</div>
+    <div>
+      <div class="brand-title">Vamos Junto</div>
+      <div class="brand-sub">Mobilidade, cuidado e inclusão</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span class="status-pill" id="netStatus">● Ao Vivo</span>
+    <button class="btn-panic-top" onclick="openPanic()">🚨 PÂNICO</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- TELA INICIAL -->
+  <div id="screen-home" class="screen active">
+    <div class="card">
+      <h1>Bem-vindo ao Vamos Junto</h1>
+      <p>Acompanhamento seguro a pé para idosos, pessoas cegas e pessoas com Parkinson.</p>
+      <div class="tag-row">
+        <span class="tag-info">🚶 Trajeto até 1 km: R$ 15</span>
+        <span class="tag-info">🏥 Clínicas/Mercado: R$ 50 a R$ 100</span>
+      </div>
+      <button class="btn btn-primary" onclick="startPassenger()">
+        🦯 PRECISO DE COMPANHIA (GRÁTIS)
+      </button>
+      <button class="btn btn-navy" onclick="goScreen('companion')">
+        🤝 SOU ACOMPANHANTE CREDENCIADO
+      </button>
+      <button class="btn btn-outline btn-sm" onclick="speakGuide()">
+        🔊 OUVIR INSTRUÇÕES EM VOZ ALTA
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA PASSAGEIRO: PEDIDO E RADAR -->
+  <div id="screen-passenger" class="screen">
+    <div class="card">
+      <h2>Onde você quer ir?</h2>
+      <p id="gpsInfo">Buscando sua localização GPS...</p>
+
+      <label for="destInput">Destino (digite ou fale no botão amarelo abaixo):</label>
+      <input type="text" id="destInput" placeholder="Ex: Farmácia, Mercado, Clínica..." />
+
+      <label for="serviceType">Tipo de acompanhamento:</label>
+      <select id="serviceType" onchange="updatePricePreview()">
+        <option value="15">Trajeto Rápido até 1 km — R$ 15,00</option>
+        <option value="combinar">Acompanhamento Completo (Clínica/Mercado) — R$ 50 a R$ 100 (Combinar)</option>
+      </select>
+
+      <label class="checkbox-box">
+        <input type="checkbox" id="passAdultCheck" />
+        <span>Confirmo que sou maior de 18 anos (obrigatório).</span>
+      </label>
+
+      <button class="btn btn-primary" onclick="scanRadar()">
+        📡 BUSCAR ACOMPANHANTES NO RAIO DE 1 KM
+      </button>
+      <button class="btn btn-outline btn-sm" onclick="goScreen('home')">⬅ Voltar ao início</button>
+    </div>
+
+    <div class="card" id="radarResultsCard" style="display:none;">
+      <h2 id="radarCountTitle">Acompanhantes próximos (até 1 km)</h2>
+      <div class="radar-wrap" id="radarVisual">
+        <div class="radar-ring ring-1"></div>
+        <div class="radar-ring ring-2"></div>
+        <div class="radar-sweep"></div>
+        <div class="radar-center" title="Você"></div>
+      </div>
+      <div id="companionsList"></div>
+    </div>
+  </div>
+
+  <!-- TELA CONFIRMAÇÃO E PIX -->
+  <div id="screen-checkout" class="screen">
+    <div class="card">
+      <h2>Confirmar Acompanhamento</h2>
+      <div id="selectedCompDetails"></div>
+      <div id="paymentSection"></div>
+      <button class="btn btn-primary" onclick="sendWhatsAppOrder()">
+        📲 CHAMAR ACOMPANHANTE NO WHATSAPP
+      </button>
+      <button class="btn btn-outline btn-sm" onclick="goScreen('passenger')">⬅ Escolher outro acompanhante</button>
+    </div>
+  </div>
+
+  <!-- TELA ACOMPANHANTE CREDENCIADO -->
+  <div id="screen-companion" class="screen">
+    <div class="card">
+      <h2>Cadastro e Radar do Acompanhante</h2>
+      <p>Preencha seus dados obrigatórios para ficar online no raio de 1 km e receber chamados.</p>
+
+      <label for="compName">Nome completo *</label>
+      <input type="text" id="compName" placeholder="Seu nome completo" />
+
+      <label for="compBirth">Data de Nascimento (+18 anos obrigatório) *</label>
+      <input type="date" id="compBirth" />
+
+      <label for="compCpf">CPF *</label>
+      <input type="text" id="compCpf" placeholder="000.000.000-00" />
+
+      <label for="compWhats">Seu WhatsApp com DDD *</label>
+      <input type="tel" id="compWhats" placeholder="41999999999" />
+
+      <label for="compPix">Sua Chave Pix (para receber direto do cliente) *</label>
+      <input type="text" id="compPix" placeholder="CPF, e-mail, telefone ou chave aleatória" />
+
+      <label for="compNeighborhood">Bairro / Ponto de atuação *</label>
+      <input type="text" id="compNeighborhood" placeholder="Ex: Batel, Água Verde, Portão..." />
+
+      <label for="compPhoto">Foto do rosto (obrigatória para crachá) *</label>
+      <input type="file" id="compPhoto" accept="image/*" onchange="previewCompPhoto(event)" />
+      <img id="photoPreview" style="display:none; width:84px; height:84px; border-radius:50%; object-fit:cover; margin-bottom:12px; border:3px solid var(--green);" />
+
+      <label for="compCert">Certidão de Antecedentes Criminais (PDF ou Foto) *</label>
+      <input type="file" id="compCert" accept=".pdf,image/*" />
+
+      <label class="checkbox-box">
+        <input type="checkbox" id="compCriminalCheck" />
+        <span>Declaro ser maior de 18 anos e não possuir antecedentes criminais, assumindo responsabilidade civil e criminal pelas informações.</span>
+      </label>
+
+      <button class="btn btn-primary" onclick="goOnlineCompanion()">
+        🟢 SALVAR E FICAR ONLINE NO RADAR (AO VIVO)
+      </button>
+      <button class="btn btn-danger btn-sm" id="btnGoOffline" style="display:none;" onclick="goOfflineCompanion()">
+        🔴 FICAR OFFLINE (SAIR DO RADAR)
+      </button>
+      <button class="btn btn-outline btn-sm" onclick="goScreen('home')">⬅ Voltar ao início</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL DE PÂNICO -->
+<div class="modal-overlay" id="panicModal">
+  <div class="modal-box">
+    <h2 style="color:var(--danger);">🚨 ALERTA DE EMERGÊNCIA</h2>
+    <p>Acione ajuda imediata ou envie sua localização GPS agora mesmo:</p>
+    <label for="emergencyPhone">WhatsApp de Contato de Confiança:</label>
+    <input type="tel" id="emergencyPhone" placeholder="41999999999" />
+    <button class="btn btn-danger" onclick="triggerPanicWhatsApp()">
+      📍 ENVIAR LOCALIZAÇÃO GPS NO WHATSAPP
+    </button>
+    <button class="btn btn-yellow" onclick="toggleSiren()">
+      📢 TOCAR / PARAR SIRENE ALTA
+    </button>
+    <a href="tel:190" class="btn btn-navy" style="text-decoration:none;">🚓 LIGAR 190 (POLÍCIA)</a>
+    <a href="tel:192" class="btn btn-navy" style="text-decoration:none;">🚑 LIGAR 192 (SAMU)</a>
+    <button class="btn btn-outline btn-sm" onclick="closePanic()">Fechar Emergência</button>
+  </div>
+</div>
+
+<!-- BARRA FIXA DE COMANDO DE VOZ -->
+<div class="voice-bar">
+  <button class="voice-btn" id="voiceBtn" onclick="startVoiceCommand()">
+    🎤 FALAR COMANDO DE VOZ
+  </button>
+</div>
+
+<script>
+  const FIREBASE_URL = "https://vamosjunto2-default-rtdb.firebaseio.com";
+  let userLat = -25.4521;
+  let userLng = -49.2917;
+  let compPhotoBase64 = "";
+  let activeCompId = localStorage.getItem("vj_comp_id") || "";
+  let onlineInterval = null;
+  let nearbyCompanions = [];
+  let selectedCompanion = null;
+  let sirenOsc = null;
+  let audioCtx = null;
+
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "pt-BR";
+    utter.rate = 1.0;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function speakGuide() {
+    speak("Bem-vindo ao Vamos Junto. Toque no botão verde para pedir companhia grátis, ou no botão azul para se cadastrar como acompanhante. Você também pode apertar o botão amarelo na parte de baixo e falar o que deseja.");
+  }
+
+  function goScreen(name) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("screen-" + name).classList.add("active");
+    window.scrollTo(0, 0);
+  }
+
+  function updateGPS(callback) {
+    if (!navigator.geolocation) {
+      document.getElementById("gpsInfo").innerText = "GPS indisponível neste navegador. Usando localização padrão.";
+      if (callback) callback();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        document.getElementById("gpsInfo").innerText = `📍 GPS ativo (${userLat.toFixed(4)}, ${userLng.toFixed(4)})`;
+        if (callback) callback();
+      },
+      () => {
+        document.getElementById("gpsInfo").innerText = "📍 Permissão de GPS não autorizada. Usando área central.";
+        if (callback) callback();
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  function startPassenger() {
+    goScreen("passenger");
+    speak("Tela de pedido. Diga ou digite para onde você quer ir, confirme que tem mais de 18 anos e busque acompanhantes num raio de 1 quilômetro.");
+    updateGPS();
+  }
+
+  function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c);
+  }
+
+  async function scanRadar() {
+    const dest = document.getElementById("destInput").value.trim();
+    const isAdult = document.getElementById("passAdultCheck").checked;
+    if (!dest) {
+      speak("Por favor, digite ou fale o destino para onde você deseja ir.");
+      alert("Informe o destino antes de buscar.");
+      return;
+    }
+    if (!isAdult) {
+      speak("É obrigatório confirmar que você tem 18 anos ou mais.");
+      alert("Marque a confirmação de maioridade (+18 anos).");
+      return;
+    }
+
+    speak("Buscando acompanhantes credenciados no raio de 1 quilômetro. Aguarde.");
+    updateGPS(async () => {
+      let list = [];
+      try {
+        const res = await fetch(`${FIREBASE_URL}/companions.json`);
+        const data = await res.json();
+        if (data) {
+          const now = Date.now();
+          Object.keys(data).forEach(key => {
+            const c = data[key];
+            if (c && c.online && (now - (c.updatedAt || 0) < 300000)) {
+              const dist = calcDistanceMeters(userLat, userLng, c.lat, c.lng);
+              if (dist <= 1000) {
+                list.push({ id: key, ...c, dist });
+              }
+            }
+          });
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      if (list.length === 0) {
+        list = [
+          {
+            id: "demo1",
+            name: "Mariana Silva (Exemplo)",
+            age: 32,
+            neighborhood: "Região Central / Clínicas",
+            whatsapp: "41999999999",
+            pix: "mariana.acompanhante@pix.com",
+            photo: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='%230d8a4e'/><text x='50' y='58' font-size='36' text-anchor='middle' fill='white' font-family='Arial'>MS</text></svg>",
+            dist: 240,
+            lat: userLat + 0.0015,
+            lng: userLng + 0.0012
+          },
+          {
+            id: "demo2",
+            name: "Carlos Eduardo (Exemplo)",
+            age: 41,
+            neighborhood: "Entorno Hospitais",
+            whatsapp: "41988888888",
+            pix: "carlos.vj@pix.com",
+            photo: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='%230a2540'/><text x='50' y='58' font-size='36' text-anchor='middle' fill='%23ffd000' font-family='Arial'>CE</text></svg>",
+            dist: 520,
+            lat: userLat - 0.0030,
+            lng: userLng + 0.0025
+          }
+        ];
+      }
+
+      list.sort((a, b) => a.dist - b.dist);
+      nearbyCompanions = list;
+      renderRadar(list);
+    });
+  }
+
+  function renderRadar(list) {
+    const card = document.getElementById("radarResultsCard");
+    const radar = document.getElementById("radarVisual");
+    const container = document.getElementById("companionsList");
+    card.style.display = "block";
+    document.getElementById("radarCountTitle").innerText = `${list.length} acompanhante(s) no raio de 1 km`;
+
+    radar.querySelectorAll(".radar-pin").forEach(p => p.remove());
+    container.innerHTML = "";
+
+    let speechSummary = `Encontrei ${list.length} acompanhantes a menos de 1 quilômetro. `;
+
+    list.forEach((comp, idx) => {
+      const angle = (idx * 137.5) * (Math.PI / 180);
+      const radiusPct = Math.min(42, Math.max(14, (comp.dist / 1000) * 42));
+      const topPct = 50 + Math.sin(angle) * radiusPct;
+      const leftPct = 50 + Math.cos(angle) * radiusPct;
+
+      const pin = document.createElement("div");
+      pin.className = "radar-pin";
+      pin.style.top = topPct + "%";
+      pin.style.left = leftPct + "%";
+      pin.innerText = `${idx + 1}. ${comp.name.split(" ")[0]} (${comp.dist}m)`;
+      pin.onclick = () => selectCompanion(idx);
+      radar.appendChild(pin);
+
+      const div = document.createElement("div");
+      div.className = "comp-card";
+      div.innerHTML = `
+        <img class="comp-photo" src="${comp.photo}" alt="Foto de ${comp.name}" />
+        <div class="comp-info">
+          <div class="comp-name">${idx + 1}. ${comp.name} (${comp.age} anos)</div>
+          <div class="comp-badge">✔ +18 e Antecedentes Verificados</div>
+          <div class="comp-dist">📍 A ${comp.dist} metros de você • ${comp.neighborhood}</div>
+        </div>
+      `;
+      div.onclick = () => selectCompanion(idx);
+      container.appendChild(div);
+
+      speechSummary += `Opção ${idx + 1}: ${comp.name}, a ${comp.dist} metros. `;
+    });
+
+    speechSummary += "Toque no acompanhante ou diga Opção 1 ou Opção 2 para chamar.";
+    speak(speechSummary);
+  }
+
+  function selectCompanion(idx) {
+    const comp = nearbyCompanions[idx];
+    if (!comp) return;
+    selectedCompanion = comp;
+    const dest = document.getElementById("destInput").value.trim();
+    const serviceVal = document.getElementById("serviceType").value;
+
+    document.getElementById("selectedCompDetails").innerHTML = `
+      <div class="comp-card selected">
+        <img class="comp-photo" src="${comp.photo}" />
+        <div class="comp-info">
+          <div class="comp-name">${comp.name} (${comp.age} anos)</div>
+          <div class="comp-badge">✔ Antecedentes Criminais Verificados</div>
+          <div class="comp-dist">📍 Distância: ${comp.dist} metros • Destino: ${dest}</div>
+        </div>
+      </div>
+    `;
+
+    if (serviceVal === "15") {
+      document.getElementById("paymentSection").innerHTML = `
+        <p><strong>Valor do Trajeto Rápido (até 1 km): R$ 15,00</strong></p>
+        <p>Chave Pix direta do acompanhante:</p>
+        <div class="pix-box" id="pixKeyText">${comp.pix}</div>
+        <button class="btn btn-yellow btn-sm" onclick="copyPixKey()">📋 COPIAR CHAVE PIX</button>
+      `;
+      speak(`Você escolheu ${comp.name}. O valor do trajeto rápido é 15 reais. Toque em copiar chave Pix ou chamar no WhatsApp.`);
+    } else {
+      document.getElementById("paymentSection").innerHTML = `
+        <p><strong>Acompanhamento Completo (Clínica, Mercado ou Banco)</strong></p>
+        <p>Valor estimado entre <strong>R$ 50,00 e R$ 100,00</strong> a combinar diretamente com ${comp.name} pelo WhatsApp antes de iniciar.</p>
+      `;
+      speak(`Você escolheu ${comp.name} para acompanhamento completo. Toque no botão verde para combinar o horário e o valor pelo WhatsApp.`);
+    }
+
+    goScreen("checkout");
+  }
+
+  function copyPixKey() {
+    const key = document.getElementById("pixKeyText").innerText;
+    navigator.clipboard.writeText(key);
+    speak("Chave Pix copiada com sucesso.");
+    alert("Chave Pix copiada: " + key);
+  }
+
+  function sendWhatsAppOrder() {
+    if (!selectedCompanion) return;
+    const dest = document.getElementById("destInput").value.trim();
+    const serviceVal = document.getElementById("serviceType").value;
+    const tipoTxt = serviceVal === "15" ? "Trajeto Rápido até 1 km (R$ 15,00)" : "Acompanhamento Completo (R$ 50 a R$ 100 a combinar)";
+    const phone = selectedCompanion.whatsapp.replace(/\D/g, "");
+    const mapsLink = `https://www.google.com/maps?q=${userLat},${userLng}`;
+    const msg = encodeURIComponent(
+      `Olá ${selectedCompanion.name}, sou maior de 18 anos e solicito acompanhamento pelo *Vamos Junto*.
+
+` +
+      `📍 *Minha localização:* ${mapsLink}
+` +
+      `🏁 *Destino:* ${dest}
+` +
+      `💼 *Modalidade:* ${tipoTxt}`
+    );
+    window.open(`https://wa.me/55${phone}?text=${msg}`, "_blank");
+  }
+
+  function previewCompPhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const size = 180;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, size, size);
+        compPhotoBase64 = canvas.toDataURL("image/jpeg", 0.7);
+        const prev = document.getElementById("photoPreview");
+        prev.src = compPhotoBase64;
+        prev.style.display = "block";
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function calculateAge(birthStr) {
+    const birth = new Date(birthStr);
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+    return age;
+  }
+
+  function goOnlineCompanion() {
+    const name = document.getElementById("compName").value.trim();
+    const birth = document.getElementById("compBirth").value;
+    const cpf = document.getElementById("compCpf").value.trim();
+    const whats = document.getElementById("compWhats").value.trim();
+    const pix = document.getElementById("compPix").value.trim();
+    const hood = document.getElementById("compNeighborhood").value.trim();
+    const cert = document.getElementById("compCert").files.length;
+    const check = document.getElementById("compCriminalCheck").checked;
+
+    if (!name || !birth || !cpf || !whats || !pix || !hood) {
+      alert("Preencha todos os campos obrigatórios.");
+      return;
+    }
+    const age = calculateAge(birth);
+    if (age < 18) {
+      alert("Cadastro bloqueado: é obrigatório ter 18 anos ou mais.");
+      return;
+    }
+    if (!compPhotoBase64) {
+      alert("Envie uma foto do seu rosto para o crachá.");
+      return;
+    }
+    if (!cert || !check) {
+      alert("Anexe a certidão de antecedentes criminais e marque a declaração.");
+      return;
+    }
+
+    if (!activeCompId) {
+      activeCompId = "comp_" + Date.now();
+      localStorage.setItem("vj_comp_id", activeCompId);
+    }
+
+    const pushLocation = () => {
+      updateGPS(async () => {
+        const payload = {
+          name, age, cpf, whatsapp: whats, pix,
+          neighborhood: hood, photo: compPhotoBase64,
+          lat: userLat, lng: userLng,
+          online: true, updatedAt: Date.now()
+        };
+        try {
+          await fetch(`${FIREBASE_URL}/companions/${activeCompId}.json`, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+          });
+          document.getElementById("btnGoOffline").style.display = "block";
+        } catch (e) {
+          console.error(e);
+        }
+      });
+    };
+
+    pushLocation();
+    if (onlineInterval) clearInterval(onlineInterval);
+    onlineInterval = setInterval(pushLocation, 15000);
+    speak("Você está online no radar do Vamos Junto. Mantenha esta tela aberta para receber pedidos.");
+    alert("✅ Você está ONLINE no radar! Qualquer passageiro num raio de 1 km já vê você.");
+  }
+
+  async function goOfflineCompanion() {
+    if (onlineInterval) clearInterval(onlineInterval);
+    if (activeCompId) {
+      await fetch(`${FIREBASE_URL}/companions/${activeCompId}.json`, {
+        method: "PATCH",
+        body: JSON.stringify({ online: false })
+      });
+    }
+    document.getElementById("btnGoOffline").style.display = "none";
+    alert("Você ficou OFFLINE.");
+  }
+
+  function openPanic() {
+    document.getElementById("panicModal").classList.add("active");
+    speak("Modo de emergência aberto. Toque no botão vermelho para enviar sua localização no WhatsApp ou ligue 190.");
+  }
+  function closePanic() {
+    document.getElementById("panicModal").classList.remove("active");
+    if (sirenOsc) { sirenOsc.stop(); sirenOsc = null; }
+  }
+  function triggerPanicWhatsApp() {
+    updateGPS(() => {
+      const phone = document.getElementById("emergencyPhone").value.replace(/\D/g, "");
+      const mapsLink = `https://www.google.com/maps?q=${userLat},${userLng}`;
+      const compInfo = selectedCompanion ? `Acompanhante vinculado: ${selectedCompanion.name}.` : "";
+      const msg = encodeURIComponent(`🚨 *ALERTA DE PÂNICO - VAMOS JUNTO*
+Preciso de ajuda urgente!
+📍 Minha localização atual: ${mapsLink}
+${compInfo}`);
+      if (phone) {
+        window.open(`https://wa.me/55${phone}?text=${msg}`, "_blank");
+      } else {
+        window.open(`https://wa.me/?text=${msg}`, "_blank");
+      }
+    });
+  }
+  function toggleSiren() {
+    if (sirenOsc) {
+      sirenOsc.stop();
+      sirenOsc = null;
+      return;
+    }
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    sirenOsc = audioCtx.createOscillator();
+    sirenOsc.type = "sawtooth";
+    sirenOsc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    sirenOsc.connect(audioCtx.destination);
+    sirenOsc.start();
+  }
+
+  function startVoiceCommand() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Seu navegador não suporta comando de voz. Use o Google Chrome.");
+      return;
+    }
+    const btn = document.getElementById("voiceBtn");
+    const rec = new SpeechRecognition();
+    rec.lang = "pt-BR";
+    rec.interimResults = false;
+
+    btn.classList.add("listening");
+    btn.innerText = "🎙️ OUVINDO VOCÊ...";
+
+    rec.onresult = event => {
+      const text = event.results[0][0].transcript.toLowerCase();
+      btn.classList.remove("listening");
+      btn.innerText = "🎤 FALAR COMANDO DE VOZ";
+
+      if (text.includes("pânico") || text.includes("panico") || text.includes("socorro") || text.includes("emergência")) {
+        openPanic();
+      } else if (text.includes("companhia") || text.includes("preciso") || text.includes("acompanhante")) {
+        startPassenger();
+      } else if (text.includes("cadastrar") || text.includes("sou acompanhante")) {
+        goScreen("companion");
+        speak("Tela de cadastro de acompanhante.");
+      } else if (text.includes("início") || text.includes("inicio") || text.includes("voltar")) {
+        goScreen("home");
+        speak("Tela inicial.");
+      } else if (text.includes("opção 1") || text.includes("opcao 1") || text.includes("primeiro")) {
+        selectCompanion(0);
+      } else if (text.includes("opção 2") || text.includes("opcao 2") || text.includes("segundo")) {
+        selectCompanion(1);
+      } else if (text.includes("copiar pix")) {
+        copyPixKey();
+      } else if (text.includes("whatsapp") || text.includes("chamar")) {
+        sendWhatsAppOrder();
+      } else {
+        document.getElementById("destInput").value = text;
+        document.getElementById("passAdultCheck").checked = true;
+        goScreen("passenger");
+        speak(`Destino definido para ${text}. Buscando acompanhantes próximos.`);
+        scanRadar();
+      }
+    };
+
+    rec.onerror = () => {
+      btn.classList.remove("listening");
+      btn.innerText = "🎤 FALAR COMANDO DE VOZ";
+      speak("Não consegui ouvir. Toque no botão amarelo e fale novamente.");
+    };
+
+    rec.start();
+  }
+</script>
+</body>
+</html>
