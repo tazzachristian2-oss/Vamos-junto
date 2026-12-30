@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vamos Junto - Mobilidade e Companhia</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --navy: #0a2540;
+      --green: #0e9f6e;
+      --green-dark: #057a55;
+      --yellow: #facc15;
+      --red: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 0 0 92px 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--green), var(--yellow));
+      color: var(--navy); font-weight: 900; font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 17px; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: #cbd5e1; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .status-pill {
+      font-size: 11px; font-weight: 700; padding: 4px 8px;
+      border-radius: 999px; background: #1e293b; color: #94a3b8;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .status-pill.live { background: #064e3b; color: #6ee7b7; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .btn-panic-top {
+      background: var(--red); color: #fff; border: 2px solid #fff;
+      border-radius: 10px; padding: 7px 10px; font-weight: 900; font-size: 12px;
+      cursor: pointer; animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+    h1, h2, h3 { margin: 0 0 8px 0; color: var(--navy); }
+    p { margin: 0 0 12px 0; color: var(--muted); line-height: 1.4; }
+    .btn {
+      width: 100%; border: none; border-radius: 14px;
+      padding: 16px; font-size: 17px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 10px; margin-bottom: 10px;
+      text-decoration: none; text-align: center;
+    }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-yellow { background: var(--yellow); color: var(--navy); }
+    .btn-outline { background: #fff; color: var(--navy); border: 2px solid var(--navy); }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-sm { padding: 11px 14px; font-size: 14px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    label { display: block; font-weight: 700; font-size: 14px; margin: 10px 0 5px; color: var(--navy); }
+    input[type="text"], input[type="date"], input[type="tel"], select {
+      width: 100%; padding: 13px; border-radius: 12px;
+      border: 2px solid #cbd5e1; font-size: 16px; background: #fff;
+    }
+    .input-row { display: flex; gap: 8px; align-items: stretch; }
+    .input-row input { flex: 1; }
+    .btn-mic-inline {
+      background: var(--yellow); color: var(--navy); border: 2px solid var(--navy);
+      border-radius: 12px; padding: 0 14px; font-weight: 800; font-size: 18px;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .map-frame-wrap {
+      width: 100%; height: 270px; border-radius: 14px; overflow: hidden;
+      border: 2px solid var(--navy); background: #e2e8f0; margin: 10px 0;
+      position: relative;
+    }
+    .map-frame-wrap iframe { width: 100%; height: 100%; border: 0; }
+    #liveRadarMap {
+      width: 100%; height: 310px; border-radius: 14px;
+      border: 2px solid var(--navy); margin: 10px 0; z-index: 1;
+    }
+    .map-legend {
+      display: flex; justify-content: space-around; align-items: center;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 8px; font-size: 12px; font-weight: 700; margin-bottom: 10px;
+    }
+    .route-box {
+      background: #ecfdf5; border: 2px solid var(--green);
+      border-radius: 12px; padding: 12px; margin: 10px 0;
+    }
+    .route-box.warn { background: #fef2f2; border-color: var(--red); }
+    .comp-card {
+      border: 2px solid #cbd5e1; border-radius: 14px; padding: 12px;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 12px;
+      background: #fff; cursor: pointer;
+    }
+    .comp-card.selected { border-color: var(--green); background: #f0fdf4; }
+    .comp-avatar {
+      width: 58px; height: 58px; border-radius: 50%; object-fit: cover;
+      background: var(--navy); color: #fff; font-weight: 800; font-size: 20px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      border: 2px solid var(--green);
+    }
+    .badge-verified {
+      display: inline-block; background: #dcfce7; color: #166534;
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      margin-top: 4px;
+    }
+    .dist-tag {
+      background: var(--navy); color: var(--yellow); font-weight: 800;
+      font-size: 12px; padding: 3px 8px; border-radius: 8px; display: inline-block;
+    }
+    .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .service-opt {
+      border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px 8px;
+      text-align: center; cursor: pointer; background: #fff;
+    }
+    .service-opt.active { border-color: var(--green); background: #ecfdf5; }
+    .check-box {
+      display: flex; align-items: center; gap: 10px; background: #f8fafc;
+      border: 2px solid #cbd5e1; padding: 12px; border-radius: 12px; margin: 10px 0;
+      font-weight: 700; font-size: 15px; cursor: pointer;
+    }
+    .check-box input { width: 22px; height: 22px; }
+    .voice-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--navy); padding: 10px 14px; z-index: 1000;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.25);
+    }
+    .voice-btn {
+      max-width: 540px; margin: 0 auto; width: 100%;
+      background: var(--yellow); color: var(--navy); border: none;
+      border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 900;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .voice-btn.listening { background: var(--red); color: #fff; }
+    .voice-feedback {
+      text-align: center; color: #fff; font-size: 12px; margin-top: 4px;
+      min-height: 16px;
+    }
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      z-index: 2000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 18px; padding: 20px; width: 100%; max-width: 440px;
+      border: 3px solid var(--red);
+    }
+    .preview-img {
+      width: 84px; height: 84px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--green); display: none; margin: 8px auto;
+    }
+    .pin-user {
+      background: #2563eb; border: 3px solid #fff; border-radius: 50%;
+      width: 22px; height: 22px; box-shadow: 0 0 10px rgba(37,99,235,0.8);
+    }
+    .pin-comp {
+      background: #0e9f6e; color: #fff; border: 3px solid #fff;
+      border-radius: 50%; width: 32px; height: 32px; font-weight: 900;
+      font-size: 13px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    .pin-comp.selected-pin {
+      background: #facc15; color: #0a2540; border-color: #0a2540; transform: scale(1.15);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand" onclick="goScreen('home')" style="cursor:pointer;">
+    <div class="logo-badge">VJ</div>
+    <div>
+      <div class="brand-title">Vamos Junto</div>
+      <div class="brand-sub">Mobilidade, cuidado e inclusão</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div id="netStatus" class="status-pill live"><span class="dot"></span> Ao Vivo</div>
+    <button class="btn-panic-top" onclick="openPanic()">🚨 PÂNICO</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- TELA 1: INÍCIO -->
+  <div id="screen-home" class="screen active">
+    <div class="card" style="text-align:center;">
+      <h1>Bem-vindo ao Vamos Junto</h1>
+      <p>Acompanhamento seguro a pé para idosos, pessoas cegas e pessoas com Parkinson.</p>
+      <div style="background:#f8fafc; border-radius:10px; padding:10px; font-size:13px; font-weight:700; color:var(--navy); margin-bottom:14px;">
+        🚶 Trajeto rápido até 1 km: R$ 15 &nbsp;|&nbsp; 🏥 Clínica/Mercado: R$ 50 a R$ 100
+      </div>
+      <button class="btn btn-green" onclick="startPassenger()">
+        🦯 PRECISO DE COMPANHIA
+      </button>
+      <button class="btn btn-navy" onclick="goScreen('companion')">
+        🤝 SOU ACOMPANHANTE CREDENCIADO
+      </button>
+      <button class="btn btn-outline btn-sm" onclick="speakHomeHelp()">
+        🔊 OUVIR INSTRUÇÕES EM VOZ ALTA
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA 2: PASSAGEIRO - DESTINO E ROTA NO GOOGLE MAPS -->
+  <div id="screen-passenger" class="screen">
+    <div class="card">
+      <h2>Para onde vamos juntos?</h2>
+      <p>Seu ponto de partida (Ponto A) é detectado pelo GPS. Digite ou fale o destino (Ponto B).</p>
+
+      <label>📍 Ponto A (Onde você está agora):</label>
+      <div class="input-row">
+        <input type="text" id="originInput" value="Buscando sua localização GPS..." />
+        <button class="btn-mic-inline" onclick="refreshGPS()" title="Atualizar GPS">📡</button>
+      </div>
+
+      <label>🏁 Ponto B (Destino - até 1 km para trajeto rápido):</label>
+      <div class="input-row">
+        <input type="text" id="destInput" placeholder="Ex: Farmácia Nissei, Mercado, Hospital..." />
+        <button class="btn-mic-inline" onclick="dictateDestination()" title="Falar destino">🎤</button>
+      </div>
+
+      <label class="check-box">
+        <input type="checkbox" id="passOver18" checked />
+        <span>Confirmo que tenho 18 anos ou mais</span>
+      </label>
+
+      <button class="btn btn-green" onclick="calculateWalkingRoute()">
+        🗺️ VER TRAJETO A PÉ NO GOOGLE MAPS
+      </button>
+
+      <div id="routeResultBox" style="display:none;">
+        <div id="routeSummary" class="route-box"></div>
+        <div class="map-frame-wrap">
+          <iframe id="gmapsFrame" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <a id="gmapsExternalBtn" href="#" target="_blank" class="btn btn-outline btn-sm">
+          🧭 ABRIR ROTA GUIADA NO APP GOOGLE MAPS
+        </a>
+        <button class="btn btn-navy" onclick="goToCompanionsList()">
+          📡 VER RADAR AO VIVO (RAIO DE 1 KM)
+        </button>
+      </div>
+
+      <button class="btn btn-outline btn-sm" onclick="goScreen('home')">⬅ Voltar ao Início</button>
+    </div>
+  </div>
+
+  <!-- TELA 3: MAPA RADAR AO VIVO E LISTA DE ACOMPANHANTES EM ATÉ 1 KM -->
+  <div id="screen-radar" class="screen">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>Radar ao Vivo (1 km)</h2>
+        <button class="btn btn-outline btn-sm" style="width:auto; margin:0; padding:6px 10px;" onclick="updateLiveRadar(true)">🔄 Atualizar</button>
+      </div>
+      <p id="radarCountText" style="margin-top:6px;">Localizando acompanhantes online num raio de 1 km...</p>
+
+      <div id="liveRadarMap"></div>
+      <div class="map-legend">
+        <span>🔵 Você (Solicitante)</span>
+        <span>🟢 Acompanhante Online</span>
+        <span>⭕ Raio 1 km</span>
+      </div>
+
+      <div id="companionsList"></div>
+
+      <div id="selectedServiceBox" style="display:none; margin-top:12px;">
+        <h3 style="font-size:15px;">Escolha a modalidade do serviço:</h3>
+        <div class="service-grid">
+          <div id="optQuick" class="service-opt active" onclick="selectService('quick')">
+            <div style="font-weight:900; color:var(--green); font-size:16px;">R$ 15,00</div>
+            <div style="font-weight:700; font-size:13px;">Trajeto Rápido</div>
+            <div style="font-size:11px; color:var(--muted);">A pé até 1 km</div>
+          </div>
+          <div id="optFull" class="service-opt" onclick="selectService('full')">
+            <div style="font-weight:900; color:var(--navy); font-size:16px;">R$ 50 a R$ 100</div>
+            <div style="font-weight:700; font-size:13px;">Completo / Clínica</div>
+            <div style="font-size:11px; color:var(--muted);">Mercado, médico, banco</div>
+          </div>
+        </div>
+
+        <a id="compGoogleMapsBtn" href="#" target="_blank" class="btn btn-outline btn-sm">
+          📍 VER POSIÇÃO DO ACOMPANHANTE NO GOOGLE MAPS
+        </a>
+
+        <div id="pixBox" class="route-box" style="text-align:center;">
+          <div style="font-weight:800; font-size:14px;">Chave Pix do Acompanhante:</div>
+          <div id="pixKeyDisplay" style="font-size:15px; font-weight:900; margin:6px 0; word-break:break-all;"></div>
+          <button class="btn btn-yellow btn-sm" onclick="copyCompanionPix()">📋 COPIAR CHAVE PIX (R$ 15,00)</button>
+        </div>
+
+        <button class="btn btn-green" onclick="sendWhatsAppRequest()">
+          📲 CHAMAR ACOMPANHANTE NO WHATSAPP
+        </button>
+      </div>
+
+      <button class="btn btn-outline btn-sm" onclick="goScreen('passenger')">⬅ Voltar ao Mapa de Destino</button>
+    </div>
+  </div>
+
+  <!-- TELA 4: CADASTRO E MODO ONLINE DO ACOMPANHANTE -->
+  <div id="screen-companion" class="screen">
+    <div class="card">
+      <h2>Cadastro de Acompanhante</h2>
+      <p>Preencha seus dados de segurança para aparecer no mapa radar de 1 km em tempo real.</p>
+
+      <label>📸 Foto de rosto (obrigatória):</label>
+      <input type="file" id="compPhotoInput" accept="image/*" capture="user" onchange="previewPhoto(event)" />
+      <img id="compPhotoPreview" class="preview-img" alt="Prévia da foto" />
+
+      <label>👤 Nome completo:</label>
+      <input type="text" id="compName" placeholder="Ex: Carlos Eduardo Silva" />
+
+      <label>🎂 Data de nascimento (+18 anos obrigatório):</label>
+      <input type="date" id="compDob" />
+
+      <label>🪪 CPF:</label>
+      <input type="text" id="compCpf" placeholder="000.000.000-00" />
+
+      <label>📄 Certidão de Antecedentes Criminais (PDF ou Foto):</label>
+      <input type="file" id="compCriminalDoc" accept=".pdf,image/*" />
+
+      <label>📱 WhatsApp com DDD (para receber chamados):</label>
+      <input type="tel" id="compWhatsapp" placeholder="41999999999" />
+
+      <label>💰 Sua Chave Pix (para receber direto do cliente):</label>
+      <input type="text" id="compPix" placeholder="CPF, e-mail, celular ou chave aleatória" />
+
+      <label class="check-box">
+        <input type="checkbox" id="compCleanRecordCheck" />
+        <span>Declaro ser maior de 18 anos e não possuir antecedentes criminais</span>
+      </label>
+
+      <button class="btn btn-green" onclick="registerAndGoOnline()">
+        🟢 SALVAR E FICAR ONLINE NO RADAR
+      </button>
+
+      <div id="onlineBanner" class="route-box" style="display:none; text-align:center;">
+        <strong>✅ Você está ONLINE no mapa radar de 1 km!</strong>
+        <p style="font-size:13px; margin:6px 0;">Seu GPS está sendo transmitido ao vivo a cada 8 segundos para solicitantes próximos.</p>
+        <button class="btn btn-red btn-sm" onclick="goOffline()">🔴 Ficar Offline</button>
+      </div>
+
+      <button class="btn btn-outline btn-sm" onclick="goScreen('home')">⬅ Voltar ao Início</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL BOTÃO DE PÂNICO -->
+<div id="panicModal" class="modal-bg">
+  <div class="modal-box">
+    <h2 style="color:var(--red); text-align:center;">🚨 ALERTA DE EMERGÊNCIA</h2>
+    <p style="text-align:center; font-weight:700;">Use em caso de risco, mal-estar ou desorientação.</p>
+
+    <label>WhatsApp de um familiar ou central de confiança:</label>
+    <input type="tel" id="panicContactInput" placeholder="41999999999" />
+
+    <button class="btn btn-red" style="margin-top:10px;" onclick="sendPanicWhatsApp()">
+      📍 ENVIAR MINHA LOCALIZAÇÃO AGORA
+    </button>
+    <button class="btn btn-yellow" onclick="toggleSiren()">
+      🔊 TOCAR / PARAR SIRENE DE AJUDA
+    </button>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
+      <a href="tel:190" class="btn btn-navy btn-sm">🚓 LIGAR 190</a>
+      <a href="tel:192" class="btn btn-navy btn-sm">🚑 LIGAR 192</a>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="closePanic()">Fechar</button>
+  </div>
+</div>
+
+<!-- BARRA FIXA DE COMANDO DE VOZ -->
+<div class="voice-bar">
+  <button id="globalVoiceBtn" class="voice-btn" onclick="startGlobalVoice()">
+    🎤 FALAR COMANDO DE VOZ
+  </button>
+  <div id="voiceFeedback" class="voice-feedback">Toque e diga: "Preciso de companhia", "Sou acompanhante" ou o destino</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  const FIREBASE_URL = "https://vamosjunto2-default-rtdb.firebaseio.com";
+  let userLat = -25.4775;
+  let userLng = -49.3142;
+  let hasRealGPS = false;
+  let photoBase64 = "";
+  let activeCompanions = [];
+  let selectedCompanion = null;
+  let selectedServiceType = "quick";
+  let onlineInterval = null;
+  let radarPollInterval = null;
+  let watchId = null;
+
+  let radarMap = null;
+  let userMarker = null;
+  let radiusCircle = null;
+  let companionMarkersLayer = null;
+
+  let myOnlineId = localStorage.getItem("vj_online_id") || ("comp_" + Date.now());
+  localStorage.setItem("vj_online_id", myOnlineId);
+
+  let sirenCtx = null;
+  let sirenOsc = null;
+  let sirenInterval = null;
+
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "pt-BR";
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+  }
+
+  function speakHomeHelp() {
+    speak("Bem-vindo ao Vamos Junto. Diga Preciso de companhia para pedir um acompanhante a pé, ou diga Sou acompanhante para se cadastrar e trabalhar.");
+  }
+
+  function goScreen(name) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("screen-" + name).classList.add("active");
+    window.scrollTo(0, 0);
+
+    if (name !== "radar" && radarPollInterval) {
+      clearInterval(radarPollInterval);
+      radarPollInterval = null;
+    }
+  }
+
+  function refreshGPS(callback) {
+    const originEl = document.getElementById("originInput");
+    if (!navigator.geolocation) {
+      originEl.value = "Curitiba, PR (GPS indisponível)";
+      if (callback) callback();
+      return;
+    }
+    originEl.value = "Obtendo localização exata via GPS...";
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        hasRealGPS = true;
+        originEl.value = `${userLat.toFixed(6)}, ${userLng.toFixed(6)}`;
+        if (callback) callback();
+      },
+      err => {
+        originEl.value = `${userLat.toFixed(6)}, ${userLng.toFixed(6)}`;
+        if (callback) callback();
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  function startPassenger() {
+    goScreen("passenger");
+    refreshGPS(() => {
+      speak("Tela de trajeto aberta. Diga ou digite para onde você quer ir.");
+    });
+  }
+
+  function haversineMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) ** 2;
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  async function calculateWalkingRoute() {
+    const over18 = document.getElementById("passOver18").checked;
+    if (!over18) {
+      speak("É necessário confirmar que você tem 18 anos ou mais.");
+      alert("Confirme que você tem 18 anos ou mais para continuar.");
+      return;
+    }
+    const origin = document.getElementById("originInput").value.trim();
+    const dest = document.getElementById("destInput").value.trim();
+    if (!dest) {
+      speak("Por favor, digite ou fale o destino para onde você quer ir.");
+      alert("Informe o destino (Ponto B).");
+      return;
+    }
+
+    const resultBox = document.getElementById("routeResultBox");
+    const summaryEl = document.getElementById("routeSummary");
+    const frame = document.getElementById("gmapsFrame");
+    const extBtn = document.getElementById("gmapsExternalBtn");
+
+    resultBox.style.display = "block";
+    summaryEl.className = "route-box";
+    summaryEl.innerHTML = "⏳ Calculando rota a pé no Google Maps...";
+
+    const destQuery = dest.toLowerCase().includes("curitiba") ? dest : `${dest}, Curitiba, PR`;
+    const originParam = hasRealGPS ? `${userLat},${userLng}` : origin;
+
+    const embedUrl = `https://maps.google.com/maps?saddr=${encodeURIComponent(originParam)}&daddr=${encodeURIComponent(destQuery)}&dirflg=w&output=embed`;
+    const externalUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originParam)}&destination=${encodeURIComponent(destQuery)}&travelmode=walking`;
+
+    frame.src = embedUrl;
+    extBtn.href = externalUrl;
+
+    try {
+      const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(destQuery)}`);
+      const geoData = await geoRes.json();
+      if (geoData && geoData.length > 0 && hasRealGPS) {
+        const dLat = parseFloat(geoData[0].lat);
+        const dLng = parseFloat(geoData[0].lon);
+        const straightDist = haversineMeters(userLat, userLng, dLat, dLng);
+        const walkDist = Math.round(straightDist * 1.25);
+        const walkMins = Math.max(1, Math.round(walkDist / 75));
+
+        if (walkDist <= 1000) {
+          summaryEl.className = "route-box";
+          summaryEl.innerHTML = `
+            <strong>✅ Rota a pé dentro do raio de 1 km!</strong><br>
+            📏 Distância estimada: <b>${walkDist} metros</b> (~${walkMins} min caminhando)<br>
+            💰 Valor Trajeto Rápido: <b>R$ 15,00</b>
+          `;
+          speak(`Rota a pé calculada no Google Maps. Distância estimada de ${walkDist} metros, cerca de ${walkMins} minutos caminhando. Valor de 15 reais. Toque em ver radar ao vivo.`);
+        } else {
+          summaryEl.className = "route-box warn";
+          summaryEl.innerHTML = `
+            <strong>⚠️ Distância acima de 1 km (${(walkDist/1000).toFixed(1)} km)</strong><br>
+            ⏱️ Tempo a pé: ~${walkMins} minutos.<br>
+            💡 Para trajetos maiores que 1 km, escolha <b>Acompanhamento Completo (R$ 50 a R$ 100)</b> na próxima tela.
+          `;
+          speak(`Atenção. Este destino fica a ${(walkDist/1000).toFixed(1)} quilômetros, acima do trajeto rápido de 1 quilômetro. Você pode chamar um acompanhante na modalidade Acompanhamento Completo.`);
+        }
+      } else {
+        summaryEl.innerHTML = `
+          <strong>🗺️ Trajeto a pé exibido no Google Maps</strong><br>
+          📍 Origem: ${originParam}<br>
+          🏁 Destino: ${dest}<br>
+          💰 Trajeto até 1 km: <b>R$ 15,00</b> | Acima: <b>R$ 50 a R$ 100</b>
+        `;
+        speak(`Trajeto a pé para ${dest} carregado no mapa. Agora veja o radar de acompanhantes em até 1 quilômetro.`);
+      }
+    } catch (e) {
+      summaryEl.innerHTML = `
+        <strong>🗺️ Trajeto a pé carregado no Google Maps</strong><br>
+        🏁 Destino: ${dest}<br>
+        💰 Trajeto até 1 km: <b>R$ 15,00</b>
+      `;
+      speak(`Trajeto para ${dest} exibido no mapa.`);
+    }
+  }
+
+  function initRadarMap() {
+    if (!radarMap) {
+      radarMap = L.map("liveRadarMap").setView([userLat, userLng], 15);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap"
+      }).addTo(radarMap);
+
+      companionMarkersLayer = L.layerGroup().addTo(radarMap);
+    }
+
+    radarMap.setView([userLat, userLng], 15);
+    setTimeout(() => radarMap.invalidateSize(), 200);
+
+    if (userMarker) radarMap.removeLayer(userMarker);
+    if (radiusCircle) radarMap.removeLayer(radiusCircle);
+
+    const userIcon = L.divIcon({
+      className: "",
+      html: `<div class="pin-user" title="Você está aqui"></div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11]
+    });
+
+    userMarker = L.marker([userLat, userLng], { icon: userIcon })
+      .addTo(radarMap)
+      .bindPopup("<b>📍 Você (Solicitante)</b><br>Sua localização atual");
+
+    radiusCircle = L.circle([userLat, userLng], {
+      color: "#0e9f6e",
+      fillColor: "#0e9f6e",
+      fillOpacity: 0.12,
+      dashArray: "6, 6",
+      weight: 2,
+      radius: 1000
+    }).addTo(radarMap);
+  }
+
+  function goToCompanionsList() {
+    goScreen("radar");
+    refreshGPS(() => {
+      initRadarMap();
+      updateLiveRadar(true);
+    });
+
+    if (radarPollInterval) clearInterval(radarPollInterval);
+    radarPollInterval = setInterval(() => {
+      updateLiveRadar(false);
+    }, 8000);
+  }
+
+  async function updateLiveRadar(announceVoice) {
+    const listEl = document.getElementById("companionsList");
+    const countEl = document.getElementById("radarCountText");
+
+    if (radarMap && userMarker && radiusCircle) {
+      userMarker.setLatLng([userLat, userLng]);
+      radiusCircle.setLatLng([userLat, userLng]);
+    }
+
+    let list = [];
+    let isDemo = false;
+
+    try {
+      const res = await fetch(`${FIREBASE_URL}/companions.json`);
+      const data = await res.json();
+      const now = Date.now();
+      if (data) {
+        Object.keys(data).forEach(key => {
+          const c = data[key];
+          if (c && c.online && c.lat && c.lng && (now - (c.updatedAt || 0) < 300000)) {
+            const dist = haversineMeters(userLat, userLng, c.lat, c.lng);
+            if (dist <= 1000) {
+              list.push({ ...c, id: key, dist });
+            }
+          }
+        });
+      }
+    } catch (e) {}
+
+    if (list.length === 0) {
+      isDemo = true;
+      list = [
+        {
+          id: "demo1",
+          name: "Mariana Oliveira",
+          age: 34,
+          lat: userLat + 0.0018,
+          lng: userLng + 0.0014,
+          dist: haversineMeters(userLat, userLng, userLat + 0.0018, userLng + 0.0014),
+          pix: "41998765432",
+          whatsapp: "41999999999",
+          photo: ""
+        },
+        {
+          id: "demo2",
+          name: "Roberto Santos",
+          age: 42,
+          lat: userLat - 0.0032,
+          lng: userLng + 0.0025,
+          dist: haversineMeters(userLat, userLng, userLat - 0.0032, userLng + 0.0025),
+          pix: "roberto.acompanhante@pix.com",
+          whatsapp: "41999999999",
+          photo: ""
+        }
+      ];
+      countEl.innerHTML = `Mostrando <b>${list.length} acompanhantes</b> de demonstração no mapa de 1 km (cadastre um acompanhante real para vê-lo se mover ao vivo):`;
+    } else {
+      list.sort((a, b) => a.dist - b.dist);
+      countEl.innerHTML = `🟢 <b>${list.length} acompanhante(s) ao vivo</b> num raio de até 1 km (atualizando a cada 8s):`;
+    }
+
+    activeCompanions = list;
+
+    if (companionMarkersLayer) {
+      companionMarkersLayer.clearLayers();
+      list.forEach((c, idx) => {
+        const isSel = selectedCompanion && selectedCompanion.id === c.id;
+        const compIcon = L.divIcon({
+          className: "",
+          html: `<div class="pin-comp ${isSel ? "selected-pin" : ""}">${idx + 1}</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+
+        const marker = L.marker([c.lat, c.lng], { icon: compIcon }).addTo(companionMarkersLayer);
+        marker.bindPopup(`
+          <div style="text-align:center; min-width:150px;">
+            <b>${idx + 1}. ${c.name}</b><br>
+            <span style="color:#0e9f6e; font-weight:800;">📍 A ${c.dist}m de você</span><br>
+            <small>${isDemo ? "Simulação" : "🟢 Online ao vivo"}</small><br>
+            <button onclick="selectCompanion(${idx})" style="margin-top:6px; background:#0a2540; color:#fff; border:none; padding:6px 10px; border-radius:8px; font-weight:700; cursor:pointer;">Selecionar</button>
+          </div>
+        `);
+        marker.on("click", () => selectCompanion(idx));
+      });
+    }
+
+    listEl.innerHTML = "";
+    let speechSummary = `Radar atualizado. Encontrei ${list.length} acompanhantes no mapa em até 1 quilômetro. `;
+
+    list.forEach((c, idx) => {
+      speechSummary += `Opção ${idx + 1}: ${c.name}, a ${c.dist} metros. `;
+      const isSel = selectedCompanion && selectedCompanion.id === c.id;
+      const card = document.createElement("div");
+      card.className = "comp-card" + (isSel ? " selected" : "");
+      card.id = "comp-card-" + idx;
+      card.onclick = () => selectCompanion(idx);
+      const avatarHtml = c.photo
+        ? `<img src="${c.photo}" class="comp-avatar" alt="${c.name}" />`
+        : `<div class="comp-avatar">${c.name.charAt(0)}</div>`;
+      card.innerHTML = `
+        ${avatarHtml}
+        <div style="flex:1;">
+          <div style="font-weight:800; font-size:16px; color:var(--navy);">${idx + 1}. ${c.name} (${c.age} anos)</div>
+          <div class="dist-tag">📍 A ${c.dist}m de você</div>
+          <div class="badge-verified">✔ +18 e Antecedentes Verificados</div>
+        </div>
+      `;
+      listEl.appendChild(card);
+    });
+
+    if (selectedCompanion) {
+      const updatedSel = list.find(item => item.id === selectedCompanion.id);
+      if (updatedSel) {
+        selectedCompanion = updatedSel;
+        document.getElementById("compGoogleMapsBtn").href = `https://www.google.com/maps?q=${updatedSel.lat},${updatedSel.lng}`;
+      }
+    }
+
+    if (announceVoice) {
+      speak(speechSummary + " Toque no pino do mapa ou no número da opção desejada.");
+    }
+  }
+
+  function selectCompanion(idx) {
+    selectedCompanion = activeCompanions[idx];
+    if (!selectedCompanion) return;
+
+    document.querySelectorAll(".comp-card").forEach(el => el.classList.remove("selected"));
+    const el = document.getElementById("comp-card-" + idx);
+    if (el) el.classList.add("selected");
+
+    if (radarMap) {
+      radarMap.flyTo([selectedCompanion.lat, selectedCompanion.lng], 16);
+    }
+
+    document.getElementById("selectedServiceBox").style.display = "block";
+    document.getElementById("pixKeyDisplay").textContent = selectedCompanion.pix || "Chave Pix não informada";
+    document.getElementById("compGoogleMapsBtn").href = `https://www.google.com/maps?q=${selectedCompanion.lat},${selectedCompanion.lng}`;
+    selectService("quick");
+    speak(`Você selecionou ${selectedCompanion.name}, a ${selectedCompanion.dist} metros. Escolha a modalidade e toque para chamar no WhatsApp.`);
+  }
+
+  function selectService(type) {
+    selectedServiceType = type;
+    document.getElementById("optQuick").classList.toggle("active", type === "quick");
+    document.getElementById("optFull").classList.toggle("active", type === "full");
+    document.getElementById("pixBox").style.display = type === "quick" ? "block" : "none";
+  }
+
+  function copyCompanionPix() {
+    if (!selectedCompanion) return;
+    navigator.clipboard.writeText(selectedCompanion.pix || "");
+    speak("Chave Pix copiada. Valor de 15 reais.");
+    alert("Chave Pix copiada: " + selectedCompanion.pix);
+  }
+
+  function sendWhatsAppRequest() {
+    if (!selectedCompanion) return;
+    const dest = document.getElementById("destInput").value.trim() || "Destino informado no mapa";
+    const serviceLabel = selectedServiceType === "quick"
+      ? "Trajeto Rápido a pé até 1 km (R$ 15,00)"
+      : "Acompanhamento Completo / Clínica / Mercado (R$ 50 a R$ 100 a combinar)";
+    const mapLink = `https://www.google.com/maps?q=${userLat},${userLng}`;
+    const msg = `Olá *${selectedCompanion.name}*! Preciso de acompanhamento pelo app *Vamos Junto*.\n\n` +
+                `🚶 *Modalidade:* ${serviceLabel}\n` +
+                `🏁 *Destino:* ${dest}\n` +
+                `📍 *Minha localização:* ${mapLink}`;
+    const phone = (selectedCompanion.whatsapp || "").replace(/\D/g, "");
+    const waUrl = `https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`;
+    speak(`Abrindo o WhatsApp de ${selectedCompanion.name} com a sua solicitação e localização.`);
+    window.open(waUrl, "_blank");
+  }
+
+  function previewPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const max = 180;
+        const scale = Math.min(max / img.width, max / img.height);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        photoBase64 = canvas.toDataURL("image/jpeg", 0.7);
+        const prev = document.getElementById("compPhotoPreview");
+        prev.src = photoBase64;
+        prev.style.display = "block";
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function calcAge(dobStr) {
+    if (!dobStr) return 0;
+    const dob = new Date(dobStr);
+    const diff = Date.now() - dob.getTime();
+    return Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+  }
+
+  function registerAndGoOnline() {
+    const name = document.getElementById("compName").value.trim();
+    const dob = document.getElementById("compDob").value;
+    const cpf = document.getElementById("compCpf").value.trim();
+    const whatsapp = document.getElementById("compWhatsapp").value.trim();
+    const pix = document.getElementById("compPix").value.trim();
+    const cleanCheck = document.getElementById("compCleanRecordCheck").checked;
+    const age = calcAge(dob);
+
+    if (!name || !dob || !cpf || !whatsapp || !pix) {
+      alert("Preencha todos os campos obrigatórios do cadastro.");
+      return;
+    }
+    if (age < 18) {
+      alert("Cadastro bloqueado: é obrigatório ter 18 anos ou mais.");
+      return;
+    }
+    if (!cleanCheck) {
+      alert("Marque a declaração de maioridade e ausência de antecedentes criminais.");
+      return;
+    }
+
+    refreshGPS(() => {
+      const payload = {
+        name, age, cpf, whatsapp, pix,
+        photo: photoBase64,
+        lat: userLat,
+        lng: userLng,
+        online: true,
+        updatedAt: Date.now()
+      };
+
+      const pushOnline = () => {
+        payload.lat = userLat;
+        payload.lng = userLng;
+        payload.updatedAt = Date.now();
+        fetch(`${FIREBASE_URL}/companions/${myOnlineId}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      };
+
+      pushOnline();
+      if (onlineInterval) clearInterval(onlineInterval);
+      onlineInterval = setInterval(pushOnline, 8000);
+
+      if (navigator.geolocation && !watchId) {
+        watchId = navigator.geolocation.watchPosition(pos => {
+          userLat = pos.coords.latitude;
+          userLng = pos.coords.longitude;
+          hasRealGPS = true;
+        }, () => {}, { enableHighAccuracy: true });
+      }
+
+      document.getElementById("onlineBanner").style.display = "block";
+      speak(`Cadastro salvo, ${name}. Você agora está visível em tempo real no mapa radar de 1 quilômetro do Vamos Junto.`);
+    });
+  }
+
+  function goOffline() {
+    if (onlineInterval) clearInterval(onlineInterval);
+    if (watchId && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    fetch(`${FIREBASE_URL}/companions/${myOnlineId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ online: false })
+    }).catch(() => {});
+    document.getElementById("onlineBanner").style.display = "none";
+    speak("Você ficou offline.");
+  }
+
+  function openPanic() {
+    document.getElementById("panicContactInput").value = localStorage.getItem("vj_panic_phone") || "";
+    document.getElementById("panicModal").classList.add("open");
+    speak("Alerta de emergência aberto. Toque no botão vermelho para enviar sua localização agora.");
+  }
+
+  function closePanic() {
+    document.getElementById("panicModal").classList.remove("open");
+    if (sirenInterval) {
+      clearInterval(sirenInterval);
+      sirenInterval = null;
+      if (sirenOsc) { try { sirenOsc.stop(); } catch(e){} }
+    }
+  }
+
+  function sendPanicWhatsApp() {
+    const phone = document.getElementById("panicContactInput").value.replace(/\D/g, "");
+    if (!phone) {
+      alert("Digite o número de WhatsApp de um familiar ou central.");
+      return;
+    }
+    localStorage.setItem("vj_panic_phone", phone);
+    const mapLink = `https://www.google.com/maps?q=${userLat},${userLng}`;
+    const compInfo = selectedCompanion ? `\nAcompanhante vinculado: ${selectedCompanion.name}` : "";
+    const msg = `🚨 *ALERTA DE EMERGÊNCIA - VAMOS JUNTO*\nPreciso de ajuda urgente!\n📍 Minha localização GPS agora: ${mapLink}${compInfo}`;
+    window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+
+  function toggleSiren() {
+    if (sirenInterval) {
+      clearInterval(sirenInterval);
+      sirenInterval = null;
+      if (sirenOsc) { try { sirenOsc.stop(); } catch(e){} }
+      return;
+    }
+    sirenCtx = new (window.AudioContext || window.webkitAudioContext)();
+    sirenOsc = sirenCtx.createOscillator();
+    const gain = sirenCtx.createGain();
+    sirenOsc.type = "sawtooth";
+    sirenOsc.frequency.value = 850;
+    gain.gain.value = 0.6;
+    sirenOsc.connect(gain);
+    gain.connect(sirenCtx.destination);
+    sirenOsc.start();
+    let high = true;
+    sirenInterval = setInterval(() => {
+      high = !high;
+      sirenOsc.frequency.setValueAtTime(high ? 980 : 620, sirenCtx.currentTime);
+    }, 350);
+  }
+
+  function dictateDestination() {
+    startSpeechRecognition(text => {
+      document.getElementById("destInput").value = text;
+      speak(`Destino definido: ${text}. Calculando trajeto a pé no Google Maps.`);
+      calculateWalkingRoute();
+    });
+  }
+
+  function startGlobalVoice() {
+    startSpeechRecognition(raw => {
+      const cmd = raw.toLowerCase();
+      document.getElementById("voiceFeedback").textContent = `Você disse: "${raw}"`;
+
+      if (cmd.includes("pânico") || cmd.includes("socorro") || cmd.includes("emergência")) {
+        openPanic();
+      } else if (cmd.includes("companhia") || cmd.includes("preciso") || cmd.includes("pedir")) {
+        startPassenger();
+      } else if (cmd.includes("acompanhante") || cmd.includes("cadastrar") || cmd.includes("trabalhar")) {
+        goScreen("companion");
+        speak("Tela de cadastro de acompanhante aberta.");
+      } else if (cmd.includes("voltar") || cmd.includes("início")) {
+        goScreen("home");
+        speak("Tela inicial.");
+      } else if (cmd.includes("opção 1") || cmd.includes("um")) {
+        if (activeCompanions[0]) selectCompanion(0);
+      } else if (cmd.includes("opção 2") || cmd.includes("dois")) {
+        if (activeCompanions[1]) selectCompanion(1);
+      } else if (document.getElementById("screen-passenger").classList.contains("active")) {
+        document.getElementById("destInput").value = raw;
+        calculateWalkingRoute();
+      } else {
+        speak("Comando não reconhecido. Diga Preciso de companhia, Sou acompanhante, ou Pânico.");
+      }
+    });
+  }
+
+  function startSpeechRecognition(onResult) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Seu navegador não suporta reconhecimento de voz. Digite no campo de texto.");
+      return;
+    }
+    const btn = document.getElementById("globalVoiceBtn");
+    const rec = new SpeechRec();
+    rec.lang = "pt-BR";
+    rec.interimResults = false;
+    btn.classList.add("listening");
+    btn.textContent = "🎙️ OUVINDO... FALE AGORA";
+    rec.onresult = e => {
+      const text = e.results[0][0].transcript;
+      onResult(text);
+    };
+    rec.onerror = () => {
+      document.getElementById("voiceFeedback").textContent = "Não entendi. Toque novamente para falar.";
+    };
+    rec.onend = () => {
+      btn.classList.remove("listening");
+      btn.textContent = "🎤 FALAR COMANDO DE VOZ";
+    };
+    rec.start();
+  }
+</script>
+</body>
+</html>
