@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vamos Junto - Mobilidade e Companhia</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --azul: #0b4f8a;
+      --azul-claro: #1976d2;
+      --verde: #1b8a3d;
+      --verde-claro: #2eb85c;
+      --fundo: #f4f7fa;
+      --branco: #ffffff;
+      --texto: #1a202c;
+      --cinza: #64748b;
+      --borda: #cbd5e1;
+      --alerta: #d32f2f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--fundo);
+      color: var(--texto);
+      padding-bottom: 90px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--azul), var(--verde));
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: white;
+      border: 2px solid white;
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      line-height: 1.1;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-live {
+      background: rgba(255,255,255,0.2);
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    .btn-panic-top {
+      background: var(--alerta);
+      color: white;
+      border: 2px solid white;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--branco);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      border: 1px solid var(--borda);
+    }
+
+    .hero-logo {
+      width: 150px;
+      height: 150px;
+      border-radius: 24px;
+      display: block;
+      margin: 0 auto 14px auto;
+      object-fit: cover;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+    }
+
+    h2 {
+      color: var(--azul);
+      font-size: 1.35rem;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--cinza);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .price-banner {
+      background: #e8f5e9;
+      border: 1px solid #a5d6a7;
+      color: #1b5e20;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      transition: transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--azul);
+      color: white;
+    }
+
+    .btn-success {
+      background: var(--verde);
+      color: white;
+    }
+
+    .btn-outline {
+      background: white;
+      color: var(--azul);
+      border: 2px solid var(--azul);
+    }
+
+    .btn-warning {
+      background: #f59e0b;
+      color: #111827;
+    }
+
+    .btn-danger {
+      background: var(--alerta);
+      color: white;
+    }
+
+    .btn-small {
+      padding: 10px;
+      font-size: 0.9rem;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="tel"],
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid var(--borda);
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input {
+      flex: 1;
+    }
+
+    .icon-btn {
+      background: var(--azul-claro);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .checkbox-row input {
+      width: 20px;
+      height: 20px;
+    }
+
+    #map {
+      width: 100%;
+      height: 280px;
+      border-radius: 12px;
+      margin: 12px 0;
+      border: 2px solid var(--borda);
+      z-index: 1;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: space-around;
+      font-size: 0.82rem;
+      background: #f8fafc;
+      padding: 8px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .service-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .service-box {
+      border: 2px solid var(--borda);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .service-box.selected {
+      border-color: var(--verde);
+      background: #e8f5e9;
+    }
+
+    .service-price {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: var(--verde);
+    }
+
+    .companion-card {
+      border: 1.5px solid var(--borda);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .companion-info h4 {
+      color: var(--azul);
+      margin-bottom: 2px;
+    }
+
+    .companion-info p {
+      font-size: 0.85rem;
+      color: var(--cinza);
+    }
+
+    .chat-box {
+      border: 1.5px solid var(--borda);
+      border-radius: 12px;
+      background: #f8fafc;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: var(--azul);
+      color: white;
+      padding: 10px 14px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-messages {
+      height: 190px;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
+
+    .msg-me {
+      align-self: flex-end;
+      background: var(--azul-claro);
+      color: white;
+      border-bottom-right-radius: 2px;
+    }
+
+    .msg-other {
+      align-self: flex-start;
+      background: #e2e8f0;
+      color: var(--texto);
+      border-bottom-left-radius: 2px;
+    }
+
+    .msg-system {
+      align-self: center;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .quick-replies {
+      display: flex;
+      gap: 6px;
+      padding: 6px 10px;
+      overflow-x: auto;
+      background: #eef2f6;
+    }
+
+    .quick-chip {
+      background: white;
+      border: 1px solid var(--borda);
+      border-radius: 16px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chat-input-area {
+      display: flex;
+      padding: 8px;
+      background: white;
+      border-top: 1px solid var(--borda);
+      gap: 6px;
+    }
+
+    .chat-input-area input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid var(--borda);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .status-banner {
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .status-waiting { background: #fef3c7; color: #92400e; }
+    .status-accepted { background: #dbeafe; color: #1e40af; }
+    .status-arrived { background: #dcfce7; color: #166534; border: 2px solid #22c55e; }
+    .status-active { background: #1b8a3d; color: white; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .voice-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      padding: 10px 16px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+      z-index: 999;
+      text-align: center;
+    }
+
+    .voice-bar button {
+      margin-bottom: 2px;
+      padding: 12px;
+    }
+
+    .voice-hint {
+      font-size: 0.75rem;
+      color: var(--cinza);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand" onclick="showScreen('screen-home')" style="cursor:pointer;">
+      <img src="logo.png" alt="Logo Vamos Junto" onerror="this.style.display='none'">
+      <div class="brand-text">
+        <h1>Vamos Junto</h1>
+        <p>Mobilidade, cuidado e inclusão</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="badge-live">● Ao Vivo</span>
+      <button class="btn-panic-top" onclick="openPanic()">🚨 PÂNICO</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- TELA INICIAL -->
+    <div id="screen-home" class="screen active">
+      <div class="card">
+        <img src="logo.png" alt="Vamos Junto" class="hero-logo" onerror="this.style.display='none'">
+        <h2>Bem-vindo ao Vamos Junto</h2>
+        <p class="subtitle">Acompanhamento seguro a pé para idosos, pessoas cegas e pessoas com Parkinson.</p>
+        <div class="price-banner">
+          🚶 Trajeto rápido até 1 km: R$ 15 | 🏥 Clínica/Mercado: R$ 50 a R$ 100
+        </div>
+
+        <button class="btn btn-primary" onclick="goToRequester()">
+          🦯 PRECISO DE COMPANHIA
+        </button>
+        <button class="btn btn-success" onclick="showScreen('screen-companion')">
+          🤝 SOU ACOMPANHANTE CREDENCIADO
+        </button>
+        <button class="btn btn-outline" onclick="speakInstructions()">
+          🔊 OUVIR INSTRUÇÕES EM VOZ ALTA
+        </button>
+      </div>
+    </div>
+
+    <!-- TELA DO SOLICITANTE: DESTINO -->
+    <div id="screen-requester" class="screen">
+      <div class="card">
+        <h2>Para onde vamos juntos?</h2>
+        <p class="subtitle">Seu ponto de partida (Ponto A) é detectado pelo GPS. Digite ou fale o destino (Ponto B).</p>
+
+        <div class="form-group">
+          <label>📍 Ponto A (Onde você está agora):</label>
+          <div class="input-row">
+            <input type="text" id="pointA" value="Buscando sua localização GPS..." readonly />
+            <button class="icon-btn" onclick="detectGPS()" title="Atualizar GPS">📡</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>🏁 Ponto B (Destino - até 1 km para trajeto rápido):</label>
+          <div class="input-row">
+            <input type="text" id="pointB" placeholder="Ex: Farmácia, Mercado, Clínica..." />
+            <button class="icon-btn" onclick="dictateDestination()" title="Falar destino">🎤</button>
+          </div>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="ageConfirmReq" checked />
+          <label for="ageConfirmReq" style="margin:0;">Confirmo que tenho 18 anos ou mais</label>
+        </div>
+
+        <button class="btn btn-outline" onclick="openGoogleMapsRoute()">
+          🗺 VER TRAJETO A PÉ NO GOOGLE MAPS
+        </button>
+        <button class="btn btn-success" onclick="openRadar()">
+          📡 VER RADAR AO VIVO (RAIO DE 1 KM)
+        </button>
+        <button class="btn btn-outline btn-small" onclick="showScreen('screen-home')">
+          ⬅ Voltar ao Início
+        </button>
+      </div>
+    </div>
+
+    <!-- TELA DO SOLICITANTE: RADAR E CORRIDA ATIVA -->
+    <div id="screen-radar" class="screen">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 style="margin:0; font-size:1.2rem;">Radar ao Vivo (1 km)</h2>
+          <button class="btn btn-outline btn-small" style="width:auto; margin:0;" onclick="refreshRadar()">🔄 Atualizar</button>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="legend">
+          <span>🔵 Você (Solicitante)</span>
+          <span>🟢 Acompanhante Online</span>
+          <span>⭕ Raio 1 km</span>
+        </div>
+
+        <!-- Seleção antes de chamar -->
+        <div id="step-select-companion">
+          <label>Escolha a modalidade do serviço:</label>
+          <div class="service-options">
+            <div class="service-box selected" id="opt-rapido" onclick="selectService('rapido')">
+              <div class="service-price">R$ 15,00</div>
+              <strong>Trajeto Rápido</strong>
+              <div style="font-size:0.8rem; color:var(--cinza);">A pé até 1 km</div>
+            </div>
+            <div class="service-box" id="opt-completo" onclick="selectService('completo')">
+              <div class="service-price">R$ 50 a R$ 100</div>
+              <strong>Completo / Clínica</strong>
+              <div style="font-size:0.8rem; color:var(--cinza);">Mercado, médico, banco</div>
+            </div>
+          </div>
+
+          <label>Acompanhantes disponíveis no raio de 1 km:</label>
+          <div id="companions-list"></div>
+        </div>
+
+        <!-- Painel após o acompanhante aceitar -->
+        <div id="step-active-ride" style="display:none;">
+          <div id="ride-status-banner" class="status-banner status-accepted">
+            ✅ Acompanhante aceitou! A caminho do ponto de encontro.
+          </div>
+
+          <div style="background:#f8fafc; padding:12px; border-radius:10px; border:1px solid var(--borda); margin-bottom:10px;">
+            <p style="font-size:0.95rem;"><strong id="active-comp-name">Acompanhante</strong> (<span id="active-comp-dist">300m</span>)</p>
+            <p style="font-size:0.85rem; color:var(--cinza); margin-top:4px;">Chave Pix: <strong id="active-comp-pix">---</strong></p>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="btn btn-outline btn-small" style="margin:0;" onclick="copyPix()">📋 Copiar Pix</button>
+              <button class="btn btn-outline btn-small" style="margin:0;" onclick="openCompanionOnMaps()">📍 Ver no Mapa</button>
+            </div>
+          </div>
+
+          <!-- Simulação de chegada do acompanhante para teste -->
+          <div id="sim-companion-arrive-box" style="margin-bottom:10px;">
+            <button class="btn btn-warning btn-small" onclick="simulateCompanionArrived()">
+              🔔 [Simular] Acompanhante chegou ao encontro
+            </button>
+          </div>
+
+          <!-- Botão do Passageiro para confirmar encontro e iniciar corrida -->
+          <div id="passenger-confirm-start-box" style="display:none; margin-bottom:10px;">
+            <button class="btn btn-success" onclick="passengerConfirmStart()">
+              🤝 CONFIRMAR ENCONTRO E INICIAR CORRIDA
+            </button>
+          </div>
+
+          <!-- Botão para finalizar após iniciada -->
+          <div id="passenger-finish-box" style="display:none; margin-bottom:10px;">
+            <div style="text-align:center; font-weight:bold; color:var(--verde); margin-bottom:8px;">
+              ⏱ Corrida em andamento: <span id="ride-timer">00:00</span>
+            </div>
+            <button class="btn btn-primary" onclick="finishRide()">
+              🏁 FINALIZAR CORRIDA A PÉ
+            </button>
+          </div>
+
+          <!-- CHAT INTERNO NO PRÓPRIO APP -->
+          <div class="chat-box">
+            <div class="chat-header">
+              <span>💬 Chat Direto no App</span>
+              <span style="font-size:0.75rem; opacity:0.9;">Segurança Ativa</span>
+            </div>
+            <div class="chat-messages" id="chat-messages-req"></div>
+            <div class="quick-replies">
+              <span class="quick-chip" onclick="sendQuickMsg('req', 'Estou na porta aguardando.')">Estou na porta</span>
+              <span class="quick-chip" onclick="sendQuickMsg('req', 'Estou de camisa azul.')">Camisa azul</span>
+              <span class="quick-chip" onclick="sendQuickMsg('req', 'Já te vi, pode vir!')">Já te vi!</span>
+            </div>
+            <div class="chat-input-area">
+              <input type="text" id="chat-input-req" placeholder="Escreva sua mensagem aqui..." onkeypress="if(event.key==='Enter') sendChatMessage('req')" />
+              <button class="icon-btn" onclick="sendChatMessage('req')">➤</button>
+            </div>
+          </div>
+
+          <button class="btn btn-danger btn-small" style="margin-top:12px;" onclick="cancelRide()">
+            ❌ Cancelar Chamada
+          </button>
+        </div>
+
+        <button class="btn btn-outline btn-small" style="margin-top:8px;" onclick="showScreen('screen-requester')">
+          ⬅ Voltar ao Mapa de Destino
+        </button>
+      </div>
+    </div>
+
+    <!-- TELA DO ACOMPANHANTE CREDENCIADO -->
+    <div id="screen-companion" class="screen">
+      <div class="card">
+        <h2>Cadastro de Acompanhante</h2>
+        <p class="subtitle">Preencha seus dados de segurança para aparecer no mapa radar de 1 km em tempo real.</p>
+
+        <div id="companion-form-area">
+          <div class="form-group">
+            <label>📸 Foto de rosto (obrigatória):</label>
+            <input type="file" id="compPhoto" accept="image/*" onchange="previewPhoto(event)" />
+            <img id="photo-preview" src="" alt="Prévia da foto" style="display:none; width:80px; height:80px; border-radius:50%; object-fit:cover; margin-top:8px; border:2px solid var(--verde);" />
+          </div>
+
+          <div class="form-group">
+            <label>👤 Nome completo:</label>
+            <input type="text" id="compName" placeholder="Seu nome completo" />
+          </div>
+
+          <div class="form-group">
+            <label>🎂 Data de nascimento (+18 anos obrigatório):</label>
+            <input type="date" id="compBirth" />
+          </div>
+
+          <div class="form-group">
+            <label>🪪 CPF:</label>
+            <input type="text" id="compCpf" placeholder="000.000.000-00" />
+          </div>
+
+          <div class="form-group">
+            <label>📄 Certidão de Antecedentes Criminais (PDF ou Foto):</label>
+            <input type="file" id="compCert" accept=".pdf,image/*" />
+          </div>
+
+          <div class="form-group">
+            <label>📱 WhatsApp com DDD (para receber chamados):</label>
+            <input type="tel" id="compPhone" placeholder="(41) 99999-9999" />
+          </div>
+
+          <div class="form-group">
+            <label>💰 Sua Chave Pix (para receber direto do cliente):</label>
+            <input type="text" id="compPix" placeholder="CPF, E-mail, Celular ou Chave Aleatória" />
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="compTerms" />
+            <label for="compTerms" style="margin:0;">Declaro ser maior de 18 anos e não possuir antecedentes criminais</label>
+          </div>
+
+          <button class="btn btn-success" onclick="goOnlineCompanion()">
+            🟢 SALVAR E FICAR ONLINE NO RADAR
+          </button>
+        </div>
+
+        <!-- Painel Online do Acompanhante -->
+        <div id="companion-online-area" style="display:none;">
+          <div class="status-banner status-active">
+            ✅ Você está ONLINE no mapa radar de 1 km!
+          </div>
+          <p class="subtitle">Seu GPS está sendo transmitido ao vivo a cada 8 segundos.</p>
+
+          <!-- Simulação de chamado recebido pelo acompanhante -->
+          <div id="comp-incoming-call" style="background:#fef3c7; border:1px solid #f59e0b; padding:14px; border-radius:12px; margin-bottom:12px;">
+            <h3 style="color:#92400e; font-size:1.05rem; margin-bottom:6px;">🔔 Novo Chamado Próximo (450m)</h3>
+            <p style="font-size:0.9rem; margin-bottom:10px;"><strong>Passageiro:</strong> Dona Maria (Idosa)<br><strong>Destino:</strong> Farmácia Central (Trajeto Rápido - R$ 15,00)</p>
+            <button class="btn btn-success" style="margin:0;" onclick="companionAcceptCall()">
+              ✅ ACEITAR CORRIDA E ABRIR CHAT
+            </button>
+          </div>
+
+          <!-- Painel da corrida aceita pelo acompanhante -->
+          <div id="comp-active-panel" style="display:none;">
+            <div id="comp-status-text" class="status-banner status-accepted">
+              🚶 Vá até o ponto de encontro com o passageiro.
+            </div>
+
+            <button id="btn-comp-arrived" class="btn btn-warning" onclick="companionNotifyArrival()">
+              📍 CHEGUEI AO LOCAL DE ENCONTRO
+            </button>
+
+            <div class="chat-box">
+              <div class="chat-header">
+                <span>💬 Chat com o Passageiro (No App)</span>
+              </div>
+              <div class="chat-messages" id="chat-messages-comp"></div>
+              <div class="quick-replies">
+                <span class="quick-chip" onclick="sendQuickMsg('comp', 'Estou chegando em 2 minutos.')">Chegando em 2 min</span>
+                <span class="quick-chip" onclick="sendQuickMsg('comp', 'Já estou no local combinado.')">Estou no local</span>
+                <span class="quick-chip" onclick="sendQuickMsg('comp', 'Por favor, confirme o início no seu app.')">Confirme o início no app</span>
+              </div>
+              <div class="chat-input-area">
+                <input type="text" id="chat-input-comp" placeholder="Mensagem para o passageiro..." onkeypress="if(event.key==='Enter') sendChatMessage('comp')" />
+                <button class="icon-btn" onclick="sendChatMessage('comp')">➤</button>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-danger btn-small" style="margin-top:12px;" onclick="goOfflineCompanion()">
+            🔴 Ficar Offline
+          </button>
+        </div>
+
+        <button class="btn btn-outline btn-small" style="margin-top:8px;" onclick="showScreen('screen-home')">
+          ⬅ Voltar ao Início
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL DE PÂNICO -->
+  <div id="panic-modal" class="modal">
+    <div class="modal-content">
+      <h2 style="color:var(--alerta);">🚨 ALERTA DE EMERGÊNCIA</h2>
+      <p class="subtitle">Use em caso de risco, mal-estar ou desorientação.</p>
+
+      <div class="form-group">
+        <label>WhatsApp de um familiar ou central de confiança:</label>
+        <input type="tel" id="emergencyPhone" placeholder="Ex: 41999999999" />
+      </div>
+
+      <button class="btn btn-success" onclick="sendEmergencyLocation()">
+        📍 ENVIAR MINHA LOCALIZAÇÃO AGORA
+      </button>
+      <button class="btn btn-warning" onclick="toggleSiren()">
+        🔊 TOCAR / PARAR SIRENE DE AJUDA
+      </button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <a href="tel:190" class="btn btn-danger" style="text-decoration:none; margin:0;">🚓 LIGAR 190</a>
+        <a href="tel:192" class="btn btn-primary" style="text-decoration:none; margin:0;">🚑 LIGAR 192</a>
+      </div>
+      <button class="btn btn-outline btn-small" style="margin:0;" onclick="closePanic()">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR DE COMANDO DE VOZ -->
+  <div class="voice-bar">
+    <button class="btn btn-primary" onclick="startVoiceCommand()">
+      🎤 FALAR COMANDO DE VOZ
+    </button>
+    <div class="voice-hint">Toque e diga: "Preciso de companhia", "Sou acompanhante" ou o destino</div>
+  </div>
+
+  <script>
+    let userLat = -25.4284;
+    let userLng = -49.2733;
+    let map = null;
+    let userMarker = null;
+    let radiusCircle = null;
+    let companionMarkers = [];
+    let selectedService = 'rapido';
+    let selectedCompanion = null;
+    let rideTimerInterval = null;
+    let rideSeconds = 0;
+    let sirenAudioCtx = null;
+    let sirenOsc = null;
+
+    let companions = [
+      { id: 1, name: "Carlos Mendes", dist: "280m", rating: "4.9 ⭐", pix: "carlos.mendes@pix.com.br", latOffset: 0.0022, lngOffset: 0.0018 },
+      { id: 2, name: "Ana Paula Silva", dist: "540m", rating: "5.0 ⭐", pix: "41998877665", latOffset: -0.0035, lngOffset: 0.0025 },
+      { id: 3, name: "Roberto Oliveira", dist: "820m", rating: "4.8 ⭐", pix: "roberto.acompanhante@pix.com", latOffset: 0.0048, lngOffset: -0.0038 }
+    ];
+
+    let chatHistory = [];
+
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    function speak(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'pt-BR';
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    function speakInstructions() {
+      speak("Bem-vindo ao Vamos Junto. Toque no botão azul se precisa de companhia a pé, ou no botão verde se você é acompanhante credenciado.");
+    }
+
+    function goToRequester() {
+      showScreen('screen-requester');
+      detectGPS();
+    }
+
+    function detectGPS() {
+      const pointAInput = document.getElementById('pointA');
+      pointAInput.value = "Buscando sua localização GPS...";
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            userLat = pos.coords.latitude;
+            userLng = pos.coords.longitude;
+            pointAInput.value = `GPS Ativo (${userLat.toFixed(5)}, ${userLng.toFixed(5)})`;
+          },
+          () => {
+            pointAInput.value = "Localização aproximada ativada (GPS padrão)";
+          },
+          { enableHighAccuracy: true }
+        );
+      } else {
+        pointAInput.value = "GPS não suportado neste navegador";
+      }
+    }
+
+    function dictateDestination() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Seu navegador não suporta ditado por voz. Digite o destino.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'pt-BR';
+      speak("Diga o seu destino.");
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('pointB').value = transcript;
+        speak("Destino definido para " + transcript);
+      };
+      recognition.start();
+    }
+
+    function openGoogleMapsRoute() {
+      const dest = document.getElementById('pointB').value.trim();
+      if (!dest) {
+        alert("Digite ou fale o destino (Ponto B) primeiro.");
+        return;
+      }
+      const url = `https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=${encodeURIComponent(dest)}&travelmode=walking`;
+      window.open(url, '_blank');
+    }
+
+    function openRadar() {
+      if (!document.getElementById('ageConfirmReq').checked) {
+        alert("Confirme que você tem 18 anos ou mais para continuar.");
+        return;
+      }
+      showScreen('screen-radar');
+      setTimeout(() => {
+        initMap();
+        renderCompanionsList();
+      }, 200);
+    }
+
+    function initMap() {
+      if (!map) {
+        map = L.map('map').setView([userLat, userLng], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap'
+        }).addTo(map);
+      } else {
+        map.setView([userLat, userLng], 15);
+      }
+
+      if (userMarker) map.removeLayer(userMarker);
+      if (radiusCircle) map.removeLayer(radiusCircle);
+
+      userMarker = L.circleMarker([userLat, userLng], {
+        radius: 10,
+        fillColor: "#1976d2",
+        color: "#ffffff",
+        weight: 3,
+        fillOpacity: 1
+      }).addTo(map).bindPopup("🔵 Você (Solicitante)");
+
+      radiusCircle = L.circle([userLat, userLng], {
+        radius: 1000,
+        color: "#1b8a3d",
+        fillColor: "#2eb85c",
+        fillOpacity: 0.1
+      }).addTo(map);
+
+      updateCompanionMarkers();
+    }
+
+    function updateCompanionMarkers() {
+      companionMarkers.forEach(m => map.removeLayer(m));
+      companionMarkers = [];
+
+      companions.forEach(c => {
+        const lat = userLat + c.latOffset;
+        const lng = userLng + c.lngOffset;
+        const marker = L.circleMarker([lat, lng], {
+          radius: 9,
+          fillColor: "#1b8a3d",
+          color: "#ffffff",
+          weight: 2,
+          fillOpacity: 1
+        }).addTo(map).bindPopup(`🟢 ${c.name} (${c.dist})`);
+        companionMarkers.push(marker);
+      });
+    }
+
+    function refreshRadar() {
+      companions.forEach(c => {
+        c.latOffset += (Math.random() - 0.5) * 0.0004;
+        c.lngOffset += (Math.random() - 0.5) * 0.0004;
+      });
+      if (map) updateCompanionMarkers();
+      speak("Radar atualizado.");
+    }
+
+    function selectService(type) {
+      selectedService = type;
+      document.getElementById('opt-rapido').classList.toggle('selected', type === 'rapido');
+      document.getElementById('opt-completo').classList.toggle('selected', type === 'completo');
+    }
+
+    function renderCompanionsList() {
+      const container = document.getElementById('companions-list');
+      container.innerHTML = '';
+      companions.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'companion-card';
+        div.innerHTML = `
+          <div class="companion-info">
+            <h4>🟢 ${c.name}</h4>
+            <p>${c.rating} • A ${c.dist} de você</p>
+          </div>
+          <button class="btn btn-success btn-small" style="width:auto; margin:0;" onclick="requestCompanion(${c.id})">
+            Chamar
+          </button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function requestCompanion(id) {
+      selectedCompanion = companions.find(c => c.id === id);
+      if (!selectedCompanion) return;
+
+      document.getElementById('step-select-companion').style.display = 'none';
+      document.getElementById('step-active-ride').style.display = 'block';
+
+      document.getElementById('active-comp-name').innerText = selectedCompanion.name;
+      document.getElementById('active-comp-dist').innerText = selectedCompanion.dist;
+      document.getElementById('active-comp-pix').innerText = selectedCompanion.pix;
+
+      const banner = document.getElementById('ride-status-banner');
+      banner.className = 'status-banner status-accepted';
+      banner.innerText = `✅ ${selectedCompanion.name} aceitou! A caminho do ponto de encontro.`;
+
+      document.getElementById('sim-companion-arrive-box').style.display = 'block';
+      document.getElementById('passenger-confirm-start-box').style.display = 'none';
+      document.getElementById('passenger-finish-box').style.display = 'none';
+
+      chatHistory = [
+        { sender: 'system', text: `Corrida aceita por ${selectedCompanion.name}. Vocês já podem conversar por texto aqui no app.` },
+        { sender: 'comp', text: `Olá! Já estou indo ao seu encontro. Qualquer dúvida me avise por aqui.` }
+      ];
+      renderChatMessages();
+      speak(`${selectedCompanion.name} aceitou seu chamado. O chat interno foi aberto.`);
+    }
+
+    function simulateCompanionArrived() {
+      const banner = document.getElementById('ride-status-banner');
+      banner.className = 'status-banner status-arrived';
+      banner.innerText = `📍 ${selectedCompanion.name} chegou ao ponto de encontro! Confirme abaixo para iniciar.`;
+
+      document.getElementById('sim-companion-arrive-box').style.display = 'none';
+      document.getElementById('passenger-confirm-start-box').style.display = 'block';
+
+      chatHistory.push({
+        sender: 'system',
+        text: `📍 ${selectedCompanion.name} informou que chegou ao local. Passageiro, confirme o encontro no botão verde para iniciar a corrida.`
+      });
+      renderChatMessages();
+      speak("Seu acompanhante chegou ao local de encontro. Toque no botão verde para confirmar o início da corrida.");
+    }
+
+    function passengerConfirmStart() {
+      document.getElementById('passenger-confirm-start-box').style.display = 'none';
+      document.getElementById('passenger-finish-box').style.display = 'block';
+
+      const banner = document.getElementById('ride-status-banner');
+      banner.className = 'status-banner status-active';
+      banner.innerText = `🚶 Corrida em andamento com ${selectedCompanion.name}!`;
+
+      chatHistory.push({
+        sender: 'system',
+        text: `✅ O passageiro confirmou o encontro. Corrida iniciada oficialmente!`
+      });
+      renderChatMessages();
+      speak("Encontro confirmado. Boa caminhada!");
+
+      rideSeconds = 0;
+      rideTimerInterval = setInterval(() => {
+        rideSeconds++;
+        const mins = String(Math.floor(rideSeconds / 60)).padStart(2, '0');
+        const secs = String(rideSeconds % 60).padStart(2, '0');
+        document.getElementById('ride-timer').innerText = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function finishRide() {
+      clearInterval(rideTimerInterval);
+      const valor = selectedService === 'rapido' ? 'R$ 15,00' : 'R$ 50,00 a R$ 100,00';
+      speak(`Corrida finalizada. Valor do serviço: ${valor}.`);
+      alert(`🏁 Corrida finalizada com sucesso!\n\nLembre-se de realizar o pagamento de ${valor} diretamente na chave Pix do acompanhante: ${selectedCompanion.pix}`);
+      resetRideUI();
+    }
+
+    function cancelRide() {
+      if (confirm("Deseja realmente cancelar esta chamada?")) {
+        clearInterval(rideTimerInterval);
+        resetRideUI();
+      }
+    }
+
+    function resetRideUI() {
+      document.getElementById('step-active-ride').style.display = 'none';
+      document.getElementById('step-select-companion').style.display = 'block';
+      selectedCompanion = null;
+    }
+
+    function copyPix() {
+      if (!selectedCompanion) return;
+      navigator.clipboard.writeText(selectedCompanion.pix);
+      alert("Chave Pix copiada: " + selectedCompanion.pix);
+    }
+
+    function openCompanionOnMaps() {
+      if (!selectedCompanion) return;
+      const lat = userLat + selectedCompanion.latOffset;
+      const lng = userLng + selectedCompanion.lngOffset;
+      window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, '_blank');
+    }
+
+    function renderChatMessages() {
+      const boxReq = document.getElementById('chat-messages-req');
+      const boxComp = document.getElementById('chat-messages-comp');
+
+      if (boxReq) {
+        boxReq.innerHTML = '';
+        chatHistory.forEach(m => {
+          const div = document.createElement('div');
+          if (m.sender === 'system') {
+            div.className = 'msg msg-system';
+          } else if (m.sender === 'req') {
+            div.className = 'msg msg-me';
+          } else {
+            div.className = 'msg msg-other';
+          }
+          div.innerText = m.text;
+          boxReq.appendChild(div);
+        });
+        boxReq.scrollTop = boxReq.scrollHeight;
+      }
+
+      if (boxComp) {
+        boxComp.innerHTML = '';
+        chatHistory.forEach(m => {
+          const div = document.createElement('div');
+          if (m.sender === 'system') {
+            div.className = 'msg msg-system';
+          } else if (m.sender === 'comp') {
+            div.className = 'msg msg-me';
+          } else {
+            div.className = 'msg msg-other';
+          }
+          div.innerText = m.text;
+          boxComp.appendChild(div);
+        });
+        boxComp.scrollTop = boxComp.scrollHeight;
+      }
+    }
+
+    function sendChatMessage(role) {
+      const inputId = role === 'req' ? 'chat-input-req' : 'chat-input-comp';
+      const input = document.getElementById(inputId);
+      const text = input.value.trim();
+      if (!text) return;
+
+      chatHistory.push({ sender: role, text: text });
+      input.value = '';
+      renderChatMessages();
+
+      if (role === 'req' && document.getElementById('screen-radar').classList.contains('active')) {
+        setTimeout(() => {
+          chatHistory.push({ sender: 'comp', text: "Recebido! Estou atento aqui pelo chat do Vamos Junto." });
+          renderChatMessages();
+        }, 1200);
+      }
+    }
+
+    function sendQuickMsg(role, text) {
+      chatHistory.push({ sender: role, text: text });
+      renderChatMessages();
+    }
+
+    function previewPhoto(event) {
+      const img = document.getElementById('photo-preview');
+      img.src = URL.createObjectURL(event.target.files[0]);
+      img.style.display = 'block';
+    }
+
+    function goOnlineCompanion() {
+      const name = document.getElementById('compName').value.trim();
+      const birth = document.getElementById('compBirth').value;
+      const pix = document.getElementById('compPix').value.trim();
+      const terms = document.getElementById('compTerms').checked;
+
+      if (!name || !birth || !pix || !terms) {
+        alert("Preencha seu nome, data de nascimento, chave Pix e aceite a declaração de maioridade e antecedentes.");
+        return;
+      }
+
+      document.getElementById('companion-form-area').style.display = 'none';
+      document.getElementById('companion-online-area').style.display = 'block';
+      speak("Você agora está online no radar de um quilômetro.");
+    }
+
+    function companionAcceptCall() {
+      document.getElementById('comp-incoming-call').style.display = 'none';
+      document.getElementById('comp-active-panel').style.display = 'block';
+
+      if (chatHistory.length === 0) {
+        chatHistory = [
+          { sender: 'system', text: 'Você aceitou a corrida de Dona Maria. Combine o ponto exato pelo chat abaixo.' },
+          { sender: 'req', text: 'Olá! Estou aguardando na calçada em frente ao portão.' }
+        ];
+      }
+      renderChatMessages();
+    }
+
+    function companionNotifyArrival() {
+      document.getElementById('btn-comp-arrived').style.display = 'none';
+      const st = document.getElementById('comp-status-text');
+      st.className = 'status-banner status-arrived';
+      st.innerText = '⏳ Aguardando o passageiro confirmar o encontro no aplicativo dele...';
+
+      chatHistory.push({
+        sender: 'system',
+        text: '📍 Você avisou que chegou! Peça ao passageiro para clicar em "Confirmar Encontro e Iniciar Corrida" no app.'
+      });
+      renderChatMessages();
+    }
+
+    function goOfflineCompanion() {
+      document.getElementById('companion-online-area').style.display = 'none';
+      document.getElementById('companion-form-area').style.display = 'block';
+    }
+
+    function openPanic() {
+      document.getElementById('panic-modal').classList.add('open');
+    }
+
+    function closePanic() {
+      document.getElementById('panic-modal').classList.remove('open');
+    }
+
+    function sendEmergencyLocation() {
+      const phone = document.getElementById('emergencyPhone').value.replace(/\D/g, '');
+      const msg = encodeURIComponent(`🚨 ALERTA DE EMERGÊNCIA - VAMOS JUNTO!\nPreciso de ajuda agora. Minha localização GPS:\nhttps://www.google.com/maps?q=${userLat},${userLng}`);
+      const url = phone ? `https://wa.me/55${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(url, '_blank');
+    }
+
+    function toggleSiren() {
+      if (sirenOsc) {
+        sirenOsc.stop();
+        sirenOsc = null;
+        return;
+      }
+      sirenAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      sirenOsc = sirenAudioCtx.createOscillator();
+      sirenOsc.type = 'sawtooth';
+      sirenOsc.frequency.setValueAtTime(880, sirenAudioCtx.currentTime);
+      sirenOsc.connect(sirenAudioCtx.destination);
+      sirenOsc.start();
+    }
+
+    function startVoiceCommand() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Comando de voz não suportado neste navegador.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'pt-BR';
+      speak("Pode falar.");
+      recognition.onresult = (event) => {
+        const cmd = event.results[0][0].transcript.toLowerCase();
+        if (cmd.includes("companhia") || cmd.includes("preciso")) {
+          goToRequester();
+          speak("Abrindo tela do solicitante.");
+        } else if (cmd.includes("acompanhante")) {
+          showScreen('screen-companion');
+          speak("Abrindo cadastro de acompanhante.");
+        } else if (cmd.includes("pânico") || cmd.includes("socorro") || cmd.includes("ajuda")) {
+          openPanic();
+        } else {
+          goToRequester();
+          document.getElementById('pointB').value = event.results[0][0].transcript;
+          speak("Destino preenchido: " + event.results[0][0].transcript);
+        }
+      };
+      recognition.start();
+    }
+  </script>
+</body>
+</html>
