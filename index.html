@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vamos Junto - Acompanhamento a Pé</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root { --primary: #0f4c81; --accent: #10b981; --bg: #f8fafc; --text: #1e293b; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: #fff; padding: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 1.2rem; }
+    .brand img { width: 42px; height: 42px; border-radius: 50%; background: #fff; object-fit: cover; }
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .hidden { display: none; }
+    button { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--accent); color: #fff; }
+    .btn-outline { background: #e2e8f0; color: var(--text); }
+    input, textarea { width: 100%; padding: 12px; border: 2px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 1rem; margin: 6px 0 12px; }
+    #map { height: 290px; width: 100%; border-radius: 12px; margin: 10px 0; z-index: 1; }
+    .chat-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; background: #f1f5f9; margin-top: 12px; }
+    .messages { height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px; }
+    .msg { padding: 8px 12px; border-radius: 12px; max-width: 80%; font-size: 0.95rem; }
+    .msg.me { background: var(--primary); color: #fff; align-self: flex-end; }
+    .msg.other { background: #fff; border: 1px solid #cbd5e1; align-self: flex-start; }
+    .quick-replies { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .quick-replies button { width: auto; padding: 6px 10px; font-size: 0.8rem; margin: 0; background: #dbeafe; color: #1e40af; }
+    .chat-input { display: flex; gap: 8px; }
+    .chat-input input { margin: 0; }
+    .chat-input button { width: auto; margin: 0; padding: 0 18px; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img src="./logo.png" alt="Logo Vamos Junto" onerror="this.style.display='none'" />
+    <span>Vamos Junto</span>
+  </div>
+  <button id="btnVoz" style="width:auto;margin:0;padding:8px 12px;font-size:0.85rem;background:#fff;color:#0f4c81;">Voz: LIGADA</button>
+</header>
+
+<div class="container">
+  <!-- TELA 1: INÍCIO -->
+  <section id="secInicio" class="card">
+    <h2>Mobilidade, cuidado e inclusão</h2>
+    <p>Acompanhamento seguro a pé em trajetos de até <strong>1 km</strong> por <strong>R$ 15,00</strong> (exclusivo +18 anos).</p>
+    <button class="btn-primary" onclick="irPara('secSolicitar')">Preciso de Companhia a Pé</button>
+    <button class="btn-outline" onclick="irPara('secCadastro')">Cadastrar Acompanhante</button>
+  </section>
+
+  <!-- TELA 2: SOLICITAR E MAPA AO VIVO -->
+  <section id="secSolicitar" class="card hidden">
+    <h2>Onde vamos caminhar?</h2>
+    <div id="map"></div>
+    <p style="font-size:0.85rem;color:#475569;">Círculo azul: raio de 1 km com acompanhantes disponíveis em tempo real.</p>
+
+    <label>Ponto de partida (A):</label>
+    <input type="text" id="pontoA" value="Minha localização atual (GPS)" />
+
+    <label>Destino desejado (B - até 1 km):</label>
+    <div style="display:flex;gap:8px;">
+      <input type="text" id="pontoB" placeholder="Ex: Farmácia da esquina ou digite endereço" />
+      <button class="btn-outline" style="width:auto;margin:6px 0 12px;" onclick="ouvirDestino()">🎤</button>
+    </div>
+
+    <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+      <input type="checkbox" id="checkMaior" style="width:20px;height:20px;margin:0;" />
+      Confirmo ter mais de 18 anos.
+    </label>
+
+    <button class="btn-primary" onclick="calcularRota()">Calcular Rota (R$ 15,00)</button>
+    <button class="btn-outline" onclick="irPara('secInicio')">Voltar</button>
+  </section>
+
+  <!-- TELA 3: PIX -->
+  <section id="secPix" class="card hidden">
+    <h2>Pagamento via Pix</h2>
+    <p id="resumoRota"></p>
+    <p>Valor único: <strong>R$ 15,00</strong></p>
+    <textarea id="pixCopia" rows="2" readonly>00020126360014BR.GOV.BCB.PIX0114VAMOSJUNTOAPP520400005303986540515.005802BR5911VAMOS JUNTO6008CURITIBA62070503***6304E9A1</textarea>
+    <button class="btn-outline" onclick="copiarPix()">Copiar Código Pix</button>
+    <button class="btn-success" onclick="chamarAcompanhante()">Já Paguei - Chamar Acompanhante</button>
+  </section>
+
+  <!-- TELA 4: RASTREIO + CHAT EM TEMPO REAL -->
+  <section id="secCorrida" class="card hidden">
+    <span class="badge">Acompanhante a caminho</span>
+    <h3 id="nomeAcomp" style="margin:8px 0 4px;">Carlos Silva</h3>
+    <p id="statusChegada" style="margin:0 0 8px;font-weight:600;color:#0f4c81;">Chegando ao Ponto A em 3 min...</p>
+
+    <div id="mapCorrida" style="height:220px;border-radius:10px;margin-bottom:10px;"></div>
+
+    <!-- CHAT INTEGRADO -->
+    <div class="chat-box">
+      <strong>Chat com o Acompanhante</strong>
+      <div class="messages" id="chatMessages">
+        <div class="msg other">Olá! Já estou indo ao seu encontro. Estou de camisa azul marinho.</div>
+      </div>
+      <div class="quick-replies">
+        <button onclick="enviarRapida('Estou na portaria')">Estou na portaria</button>
+        <button onclick="enviarRapida('Já estou te vendo')">Já estou te vendo</button>
+        <button onclick="enviarRapida('Aguardo na calçada')">Aguardo na calçada</button>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="chatText" placeholder="Digite sua mensagem..." />
+        <button class="btn-primary" onclick="enviarMensagem()">Enviar</button>
+      </div>
+    </div>
+
+    <button id="btnConfirmarEncontro" class="btn-success" onclick="confirmarEncontro()">Confirmar Encontro e Iniciar Caminhada</button>
+    <button id="btnFinalizar" class="btn-primary hidden" onclick="finalizarCorrida()">Concluir Caminhada</button>
+  </section>
+
+  <!-- TELA 5: CADASTRO SIMPLIFICADO -->
+  <section id="secCadastro" class="card hidden">
+    <h2>Cadastro de Acompanhante</h2>
+    <input type="text" id="cadNome" placeholder="Nome completo *" />
+    <input type="text" id="cadBairro" placeholder="Bairro de atuação *" />
+    <input type="text" id="cadPix" placeholder="Chave Pix *" />
+    <label>Certidão de Antecedentes Criminais *:</label>
+    <input type="file" id="cadDoc" accept="image/*,.pdf" />
+    <button class="btn-success" onclick="salvarAcompanhante()">Salvar Cadastro</button>
+    <button class="btn-outline" onclick="irPara('secInicio')">Voltar</button>
+  </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  let vozAtiva = true;
+  let userCoords = [-25.477, -49.301];
+  let map, mapCorrida, markerAcomp, intervaloMovimento;
+
+  function falar(texto) {
+    if (!vozAtiva || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = 'pt-BR';
+    window.speechSynthesis.speak(u);
+  }
+
+  document.getElementById('btnVoz').onclick = function() {
+    vozAtiva = !vozAtiva;
+    this.textContent = vozAtiva ? 'Voz: LIGADA' : 'Voz: DESLIGADA';
+  };
+
+  function irPara(id) {
+    document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    if (id === 'secSolicitar') setTimeout(iniciarMapaPrincipal, 150);
+  }
+
+  function iniciarMapaPrincipal() {
+    if (!map) {
+      map = L.map('map').setView(userCoords, 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+    }
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        userCoords = [pos.coords.latitude, pos.coords.longitude];
+        atualizarCamadasMapa();
+      }, () => atualizarCamadasMapa());
+    } else {
+      atualizarCamadasMapa();
+    }
+  }
+
+  function atualizarCamadasMapa() {
+    map.setView(userCoords, 15);
+    L.marker(userCoords).addTo(map).bindPopup('Você (Ponto A)').openPopup();
+    L.circle(userCoords, { radius: 1000, color: '#0f4c81', fillOpacity: 0.1 }).addTo(map);
+
+    const proximos = [
+      { nome: 'Carlos Silva', lat: userCoords[0] + 0.003, lng: userCoords[1] + 0.002 },
+      { nome: 'Ana Souza', lat: userCoords[0] - 0.002, lng: userCoords[1] + 0.004 }
+    ];
+    proximos.forEach(a => {
+      L.circleMarker([a.lat, a.lng], { radius: 8, color: '#10b981', fillOpacity: 0.9 })
+        .addTo(map).bindPopup('Acompanhante: ' + a.nome);
+    });
+  }
+
+  function ouvirDestino() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return alert('Seu navegador não suporta ditado por voz.');
+    const rec = new SpeechRec();
+    rec.lang = 'pt-BR';
+    rec.onresult = e => {
+      document.getElementById('pontoB').value = e.results[0][0].transcript;
+      falar('Destino registrado: ' + e.results[0][0].transcript);
+    };
+    rec.start();
+  }
+
+  function calcularRota() {
+    const dest = document.getElementById('pontoB').value.trim();
+    if (!dest) return alert('Informe o destino desejado.');
+    if (!document.getElementById('checkMaior').checked) return alert('Confirme ser maior de 18 anos.');
+
+    document.getElementById('resumoRota').innerHTML = `<strong>Destino:</strong> ${dest} (~650m • 8 min)`;
+    irPara('secPix');
+    falar('Rota confirmada. Copie o código Pix de 15 reais para chamar o acompanhante.');
+  }
+
+  function copiarPix() {
+    const el = document.getElementById('pixCopia');
+    el.select();
+    navigator.clipboard.writeText(el.value);
+    falar('Código Pix copiado.');
+    alert('Código Pix copiado!');
+  }
+
+  function chamarAcompanhante() {
+    const salvos = JSON.parse(localStorage.getItem('acomp_vj') || '[]');
+    if (salvos.length > 0) {
+      document.getElementById('nomeAcomp').textContent = salvos[0].nome;
+    }
+    irPara('secCorrida');
+    falar('Acompanhante confirmado e a caminho. O chat está liberado.');
+    setTimeout(iniciarMapaCorrida, 150);
+  }
+
+  function iniciarMapaCorrida() {
+    if (!mapCorrida) {
+      mapCorrida = L.map('mapCorrida').setView(userCoords, 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapCorrida);
+    }
+    L.marker(userCoords).addTo(mapCorrida).bindPopup('Ponto de Encontro (Você)');
+    let acompLat = userCoords[0] + 0.0035;
+    let acompLng = userCoords[1] + 0.0035;
+    markerAcomp = L.circleMarker([acompLat, acompLng], { radius: 9, color: '#ef4444', fillOpacity: 1 }).addTo(mapCorrida);
+
+    intervaloMovimento = setInterval(() => {
+      acompLat += (userCoords[0] - acompLat) * 0.25;
+      acompLng += (userCoords[1] - acompLng) * 0.25;
+      markerAcomp.setLatLng([acompLat, acompLng]);
+      if (Math.abs(acompLat - userCoords[0]) < 0.0002) {
+        clearInterval(intervaloMovimento);
+        document.getElementById('statusChegada').textContent = 'O acompanhante chegou ao Ponto A!';
+        falar('Seu acompanhante chegou ao ponto de encontro.');
+      }
+    }, 2500);
+  }
+
+  function enviarMensagem() {
+    const input = document.getElementById('chatText');
+    const txt = input.value.trim();
+    if (!txt) return;
+    adicionarMsg(txt, 'me');
+    input.value = '';
+    setTimeout(() => {
+      adicionarMsg('Combinado! Já estou bem próximo de você.', 'other');
+      falar('Nova mensagem do acompanhante: Combinado! Já estou bem próximo de você.');
+    }, 1200);
+  }
+
+  function enviarRapida(txt) {
+    document.getElementById('chatText').value = txt;
+    enviarMensagem();
+  }
+
+  function adicionarMsg(texto, tipo) {
+    const box = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = 'msg ' + tipo;
+    div.textContent = texto;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function confirmarEncontro() {
+    clearInterval(intervaloMovimento);
+    document.getElementById('statusChegada').textContent = 'Caminhada em andamento até o Ponto B...';
+    document.getElementById('btnConfirmarEncontro').classList.add('hidden');
+    document.getElementById('btnFinalizar').classList.remove('hidden');
+    falar('Encontro confirmado. Boa caminhada!');
+  }
+
+  function finalizarCorrida() {
+    falar('Caminhada concluída com segurança. Obrigado por usar o Vamos Junto.');
+    alert('Caminhada concluída com sucesso!');
+    irPara('secInicio');
+  }
+
+  function salvarAcompanhante() {
+    const nome = document.getElementById('cadNome').value.trim();
+    if (!nome) return alert('Preencha o nome.');
+    const lista = JSON.parse(localStorage.getItem('acomp_vj') || '[]');
+    lista.unshift({ nome, bairro: document.getElementById('cadBairro').value });
+    localStorage.setItem('acomp_vj', JSON.stringify(lista));
+    alert('Cadastro salvo neste aparelho!');
+    irPara('secInicio');
+  }
+</script>
+</body>
+</html>
