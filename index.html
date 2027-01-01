@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cheguei Bem - Rastreamento e Áudio ao Vivo</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  body {
+    background-color: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    background: #1e293b;
+    padding: 14px 18px;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badges {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .status-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #334155;
+    color: #94a3b8;
+  }
+  .status-badge.active {
+    background: rgba(34, 197, 94, 0.2);
+    color: #4ade80;
+    border: 1px solid #22c55e;
+  }
+  .status-badge.bg-lock {
+    background: rgba(56, 189, 248, 0.2);
+    color: #38bdf8;
+    border: 1px solid #0284c7;
+  }
+  .status-badge.rec {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    border: 1px solid #ef4444;
+    animation: pulse 1.2s infinite;
+  }
+  .status-badge.alert {
+    background: rgba(239, 68, 68, 0.35);
+    color: #ffffff;
+    border: 1px solid #ef4444;
+    animation: pulse 0.8s infinite;
+  }
+  @keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+  main {
+    flex: 1;
+    padding: 14px;
+    max-width: 600px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card h2 {
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .form-group {
+    margin-bottom: 12px;
+  }
+  label {
+    display: block;
+    font-size: 0.84rem;
+    color: #94a3b8;
+    margin-bottom: 5px;
+  }
+  input, select {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 0.94rem;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: #38bdf8;
+  }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0f172a;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .checkbox-row input {
+    width: 18px;
+    height: 18px;
+    accent-color: #38bdf8;
+  }
+  .checkbox-row span {
+    font-size: 0.86rem;
+    color: #e2e8f0;
+  }
+  .map-container {
+    position: relative;
+    width: 100%;
+    height: 310px;
+    background: #0b1120;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #334155;
+  }
+  #realMap {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+  .map-overlay {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    background: rgba(15, 23, 42, 0.92);
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    font-size: 0.76rem;
+    display: flex;
+    justify-content: space-between;
+    color: #e2e8f0;
+    z-index: 500;
+    pointer-events: none;
+  }
+  .btn-center-map {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 500;
+    background: rgba(15, 23, 42, 0.9);
+    color: #38bdf8;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .stat-box {
+    background: #0f172a;
+    padding: 9px;
+    border-radius: 10px;
+    text-align: center;
+    border: 1px solid #334155;
+  }
+  .stat-value {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  .stat-label {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+  .btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.96rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn-start {
+    background: #22c55e;
+    color: #052e16;
+  }
+  .btn-live-wa {
+    background: #25d366;
+    color: #052e16;
+  }
+  .btn-pocket {
+    background: #0f172a;
+    color: #38bdf8;
+    border: 1px solid #0284c7;
+  }
+  .btn-panic {
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 1rem;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.4);
+  }
+  .btn-stop {
+    background: #334155;
+    color: #f8fafc;
+  }
+  .btn-download {
+    background: #38bdf8;
+    color: #082f49;
+  }
+  .actions-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .audio-box {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+  .audio-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.84rem;
+  }
+  audio {
+    width: 100%;
+    height: 36px;
+    margin-top: 6px;
+  }
+  .clip-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 230px;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+  .clip-item {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+  .clip-meta {
+    display: flex;
+    justify-content: space-between;
+    color: #94a3b8;
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+  }
+  .live-banner {
+    background: rgba(34, 197, 94, 0.15);
+    border: 1px solid #22c55e;
+    color: #86efac;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+  .bg-info-box {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid #0284c7;
+    color: #bae6fd;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    margin-top: 10px;
+  }
+  .stop-alert-banner {
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 10px;
+  }
+  .log-box {
+    max-height: 120px;
+    overflow-y: auto;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    line-height: 1.45;
+  }
+  .hidden {
+    display: none !important;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+  }
+  .modal {
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 16px;
+    padding: 20px;
+    max-width: 400px;
+    width: 100%;
+  }
+  .modal h3 {
+    margin-bottom: 10px;
+    color: #f8fafc;
+  }
+  .modal p {
+    font-size: 0.86rem;
+    color: #cbd5e1;
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .pulse-marker {
+    width: 18px;
+    height: 18px;
+    background: #0284c7;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(2, 132, 199, 0.9);
+  }
+  /* Modo Bolso / Economia de Tela (mantém GPS e Áudio ativos sem toques acidentais) */
+  .pocket-screen {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    user-select: none;
+  }
+  .pocket-screen h2 {
+    color: #334155;
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+  }
+  .pocket-screen p {
+    color: #1e293b;
+    font-size: 0.85rem;
+    max-width: 280px;
+    margin-bottom: 30px;
+  }
+  .btn-unlock-pocket {
+    background: #0f172a;
+    color: #475569;
+    border: 1px solid #1e293b;
+    padding: 16px 24px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛡️ Cheguei Bem</h1>
+  <div class="badges">
+    <span id="bgBadge" class="status-badge hidden">🔒 2º Plano Ativo</span>
+    <span id="recBadge" class="status-badge hidden">🎙️ Áudio Ao Vivo</span>
+    <span id="statusBadge" class="status-badge">Aguardando</span>
+  </div>
+</header>
+
+<main>
+  <!-- Banner para o Contato de Confiança (Modo Espectador ao Vivo) -->
+  <div id="viewerBanner" class="live-banner hidden">
+    <strong>👁️ Acompanhamento ao Vivo:</strong> Você está vendo o mapa em tempo real e recebendo os trechos de áudio ambiente a cada 15 segundos.
+  </div>
+
+  <!-- Configuração Inicial -->
+  <section id="setupCard" class="card">
+    <h2>1. Configurar Proteção</h2>
+    <div class="form-group">
+      <label for="userName">Seu Nome</label>
+      <input type="text" id="userName" placeholder="Ex: Maria Silva">
+    </div>
+    <div class="form-group">
+      <label for="whatsappNumber">WhatsApp de Confiança (com DDD)</label>
+      <input type="tel" id="whatsappNumber" placeholder="Ex: 41999998888">
+    </div>
+    <div class="form-group">
+      <label for="destination">Destino Final (Opcional)</label>
+      <input type="text" id="destination" placeholder="Ex: Rua XV de Novembro, Curitiba">
+    </div>
+    <div class="form-group">
+      <label for="safePin">Senha para Encerrar com Segurança (4 dígitos)</label>
+      <input type="password" id="safePin" maxlength="4" inputmode="numeric" placeholder="Ex: 1234">
+    </div>
+    <div class="form-group">
+      <label for="inactivityLimit">Alerta automático se ficar parado por:</label>
+      <select id="inactivityLimit">
+        <option value="60">1 minuto (teste rápido)</option>
+        <option value="180">3 minutos</option>
+        <option value="300" selected>5 minutos</option>
+        <option value="600">10 minutos</option>
+      </select>
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="enableAudio" checked>
+      <span>🎙️ Transmitir trechos de áudio (15s) ao vivo pelo link</span>
+    </label>
+
+    <label class="checkbox-row">
+      <input type="checkbox" id="enableBackgroundLock" checked>
+      <span>🔒 Manter GPS e Áudio ativos com tela bloqueada / no bolso</span>
+    </label>
+
+    <button id="btnStart" class="btn btn-start">▶ Iniciar Trajeto e Áudio ao Vivo</button>
+  </section>
+
+  <!-- Painel Ativo de Monitoramento -->
+  <section id="trackingCard" class="card hidden">
+    <h2>
+      <span id="mapCardTitle">2. Mapa ao Vivo</span>
+      <span id="liveChannelLabel" style="font-size: 0.72rem; color: #38bdf8;"></span>
+    </h2>
+    <div class="map-container">
+      <div id="realMap"></div>
+      <button id="btnCenterMap" class="btn-center-map">🎯 Centralizar</button>
+      <div class="map-overlay">
+        <span id="coordText">Buscando GPS...</span>
+        <span id="accuracyText">Precisão: --</span>
+      </div>
+    </div>
+
+    <div id="viewerStopWarning" class="stop-alert-banner hidden">
+      ⚠️ Atenção: O deslocamento está parado ou sofreu uma interrupção!
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div id="statPoints" class="stat-value">0</div>
+        <div class="stat-label">Pontos GPS</div>
+      </div>
+      <div class="stat-box">
+        <div id="statDuration" class="stat-value">00:00</div>
+        <div class="stat-label">Tempo Ativo</div>
+      </div>
+      <div class="stat-box">
+        <div id="statIdle" class="stat-value">0s</div>
+        <div class="stat-label">Tempo Parado</div>
+      </div>
+    </div>
+
+    <!-- Painel de Áudio (Proprietário) -->
+    <div id="ownerAudioCard" class="audio-box">
+      <div class="audio-header">
+        <span id="audioStatusText">🎙️ Microfone: Aguardando permissão...</span>
+        <span id="audioSentCount" style="color: #4ade80; font-size: 0.78rem;">0 trechos enviados</span>
+      </div>
+    </div>
+
+    <!-- Painel de Áudio ao Vivo (Espectador no Link do Zap) -->
+    <div id="viewerAudioCard" class="audio-box hidden">
+      <div class="audio-header">
+        <span>🔊 <strong>Escutar Ambiente ao Vivo (Trechos de 15s)</strong></span>
+        <label style="display:flex; align-items:center; gap:5px; margin:0; font-size:0.75rem; color:#cbd5e1; cursor:pointer;">
+          <input type="checkbox" id="autoPlayAudio" checked style="width:14px; height:14px;"> Auto-play
+        </label>
+      </div>
+      <div id="viewerClipList" class="clip-list">
+        <div style="color: #94a3b8; font-size: 0.8rem; text-align: center; padding: 12px;">
+          Aguardando o próximo trecho de 15 segundos chegar...
+        </div>
+      </div>
+    </div>
+
+    <!-- Botões de Ação (Proprietário) -->
+    <div id="ownerActions" class="actions-stack" style="margin-top: 14px;">
+      <button id="btnShareLiveZap" class="btn btn-live-wa">📡 Enviar Link ao Vivo (Mapa + Áudio) no Zap</button>
+      <button id="btnPocketMode" class="btn btn-pocket">🌑 Modo Bolso (Escurecer Tela sem Parar GPS/Áudio)</button>
+      <button id="btnPanic" class="btn btn-panic">🚨 INTERROMPER E DISPARAR ALERTA ZAP</button>
+      <button id="btnDownloadNow" class="btn btn-download">💾 Baixar Arquivo do Trajeto (.txt)</button>
+      <button id="btnSafeFinish" class="btn btn-stop">✅ Cheguei Bem (Encerrar com Senha)</button>
+    </div>
+
+    <div id="bgInfoBox" class="bg-info-box">
+      <strong>🔒 Proteção contra Bloqueio Ativa:</strong> O app mantém uma sessão de mídia em segundo plano e trava o desligamento automático da tela para o GPS e o áudio continuarem gravando mesmo com o celular bloqueado ou no bolso.
+    </div>
+  </section>
+
+  <!-- Registro de Caixa-Preta -->
+  <section class="card">
+    <h2>Registro de Eventos</h2>
+    <div id="logBox" class="log-box">Cheguei Bem pronto. Configure acima para iniciar o rastreamento e a transmissão de áudio.</div>
+  </section>
+</main>
+
+<!-- Tela Preta Modo Bolso (Evita toques acidentais e economiza bateria mantendo tudo rodando) -->
+<div id="pocketScreen" class="pocket-screen hidden">
+  <h2>🛡️ Cheguei Bem • Gravando no Bolso</h2>
+  <p>GPS, transmissão ao vivo e áudio ambiente seguem ativos. Dê um duplo toque no botão abaixo para voltar à tela normal.</p>
+  <button id="btnUnlockPocket" class="btn-unlock-pocket">🔓 Toque 2x para desbloquear tela</button>
+</div>
+
+<!-- Modal de Senha -->
+<div id="pinModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>Confirmar Chegada Segura</h3>
+    <p>Digite a senha de 4 dígitos para encerrar o rastreamento ao vivo e parar a captura de áudio.</p>
+    <input type="password" id="confirmPinInput" maxlength="4" inputmode="numeric" placeholder="Digite sua senha">
+    <div class="modal-btns">
+      <button id="btnCancelModal" class="btn btn-stop">Cancelar</button>
+      <button id="btnConfirmPin" class="btn btn-start">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Alerta -->
+<div id="alertModal" class="modal-backdrop hidden">
+  <div class="modal" style="border-color: #ef4444;">
+    <h3 style="color: #f87171;">⚠️ Gravação Interrompida!</h3>
+    <p id="alertReasonText">O trajeto foi interrompido. Envie imediatamente o alerta ao contato de confiança no WhatsApp.</p>
+    <div class="actions-stack">
+      <button id="btnSendWhatsAppModal" class="btn btn-live-wa">📲 Enviar Alerta e Link ao Vivo no Zap</button>
+      <button id="btnDownloadModal" class="btn btn-download">📄 Baixar Arquivo do Trajeto (.txt)</button>
+      <button id="btnCloseAlertModal" class="btn btn-stop">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<script>
+  let watchId = null;
+  let timerInterval = null;
+  let bgHeartbeatInterval = null;
+  let audioSliceTimer = null;
+  let routePoints = [];
+  let startTime = null;
+  let lastMoveTime = null;
+  let lastCoords = null;
+  let isTracking = false;
+  let isAlertTriggered = false;
+  let sessionId = null;
+  let viewerStartTime = null;
+
+  // Áudio em trechos de 15 segundos
+  let audioStream = null;
+  let activeRecorder = null;
+  let clipSequence = 0;
+  let isAudioActive = false;
+
+  // Persistência em Tela Bloqueada / Segundo Plano (Wake Lock + Silent Audio Loop + MediaSession)
+  let wakeLockSentinel = null;
+  let silentAudioEl = null;
+
+  // Mapa
+  let map = null;
+  let routePolyline = null;
+  let currentMarker = null;
+  let startMarker = null;
+  let destMarker = null;
+  let autoFollow = true;
+
+  // Broker gratuito de tempo real (ntfy.sh)
+  const LIVE_BROKER = 'https://ntfy.sh';
+
+  const els = {
+    viewerBanner: document.getElementById('viewerBanner'),
+    setupCard: document.getElementById('setupCard'),
+    trackingCard: document.getElementById('trackingCard'),
+    statusBadge: document.getElementById('statusBadge'),
+    recBadge: document.getElementById('recBadge'),
+    bgBadge: document.getElementById('bgBadge'),
+    liveChannelLabel: document.getElementById('liveChannelLabel'),
+    mapCardTitle: document.getElementById('mapCardTitle'),
+    userName: document.getElementById('userName'),
+    whatsappNumber: document.getElementById('whatsappNumber'),
+    destination: document.getElementById('destination'),
+    safePin: document.getElementById('safePin'),
+    inactivityLimit: document.getElementById('inactivityLimit'),
+    enableAudio: document.getElementById('enableAudio'),
+    enableBackgroundLock: document.getElementById('enableBackgroundLock'),
+    coordText: document.getElementById('coordText'),
+    accuracyText: document.getElementById('accuracyText'),
+    statPoints: document.getElementById('statPoints'),
+    statDuration: document.getElementById('statDuration'),
+    statIdle: document.getElementById('statIdle'),
+    audioStatusText: document.getElementById('audioStatusText'),
+    audioSentCount: document.getElementById('audioSentCount'),
+    ownerAudioCard: document.getElementById('ownerAudioCard'),
+    viewerAudioCard: document.getElementById('viewerAudioCard'),
+    viewerClipList: document.getElementById('viewerClipList'),
+    autoPlayAudio: document.getElementById('autoPlayAudio'),
+    viewerStopWarning: document.getElementById('viewerStopWarning'),
+    ownerActions: document.getElementById('ownerActions'),
+    bgInfoBox: document.getElementById('bgInfoBox'),
+    pocketScreen: document.getElementById('pocketScreen'),
+    logBox: document.getElementById('logBox'),
+    pinModal: document.getElementById('pinModal'),
+    confirmPinInput: document.getElementById('confirmPinInput'),
+    alertModal: document.getElementById('alertModal'),
+    alertReasonText: document.getElementById('alertReasonText')
+  };
+
+  function addLog(msg) {
+    const now = new Date().toLocaleTimeString('pt-BR');
+    els.logBox.innerHTML = `[${now}] ${msg}<br>` + els.logBox.innerHTML;
+  }
+
+  function generateSessionId() {
+    const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+    return `chegueibem_${Date.now().toString(36)}_${rand}`;
+  }
+
+  // =========================================================================
+  // MÓDULO DE EXECUÇÃO COM TELA BLOQUEADA / SEGUNDO PLANO
+  // =========================================================================
+  function createSilentWavDataUrl() {
+    // Gera um arquivo WAV válido de 1 segundo de silêncio absoluto (44 bytes header + zeros)
+    const sampleRate = 8000;
+    const numSamples = sampleRate;
+    const buffer = new ArrayBuffer(44 + numSamples);
+    const view = new DataView(buffer);
+
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate, true);
+    view.setUint16(32, 1, true);
+    view.setUint16(34, 8, true); // 8-bit
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples, true);
+
+    for (let i = 44; i < 44 + numSamples; i++) {
+      view.setUint8(i, 128); // Silêncio em PCM 8-bit unsigned
+    }
+
+    const blob = new Blob([buffer], { type: 'audio/wav' });
+    return URL.createObjectURL(blob);
+  }
+
+  async function enableBackgroundProtection() {
+    if (!els.enableBackgroundLock.checked) {
+      els.bgBadge.classList.add('hidden');
+      els.bgInfoBox.classList.add('hidden');
+      return;
+    }
+
+    els.bgBadge.classList.remove('hidden');
+    els.bgBadge.className = 'status-badge bg-lock';
+    els.bgInfoBox.classList.remove('hidden');
+
+    // 1. Screen Wake Lock API: impede o bloqueio automático por inatividade
+    if ('wakeLock' in navigator) {
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        addLog('🔒 Trava de tela (Wake Lock) ativada.');
+      } catch (e) {
+        addLog('Aviso: Wake Lock não pôde ser ativado neste aparelho.');
+      }
+    }
+
+    // 2. Keep-Alive de Áudio em Segundo Plano + MediaSession API
+    // Mantém o processo do navegador vivo no Android/iOS mesmo se o usuário apertar o botão Power
+    try {
+      if (!silentAudioEl) {
+        silentAudioEl = document.createElement('audio');
+        silentAudioEl.src = createSilentWavDataUrl();
+        silentAudioEl.loop = true;
+        silentAudioEl.volume = 0.01;
+        silentAudioEl.setAttribute('playsinline', '');
+      }
+      await silentAudioEl.play();
+
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Cheguei Bem • Monitoramento Ativo',
+          artist: 'GPS e Áudio em Tempo Real',
+          album: 'Segurança Pessoal'
+        });
+        navigator.mediaSession.playbackState = 'playing';
+      }
+      addLog('🛡️ Sessão em segundo plano iniciada (mantém GPS/áudio se bloquear a tela).');
+    } catch (e) {
+      addLog('Aviso: Sessão de mídia em segundo plano limitada pelo navegador.');
+    }
+
+    // 3. Pulso de recuperação GPS a cada 8s caso o watchPosition entre em economia de energia
+    bgHeartbeatInterval = setInterval(() => {
+      if (!isTracking) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => handlePosition(pos),
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 8000 }
+      );
+    }, 8000);
+  }
+
+  function disableBackgroundProtection() {
+    if (wakeLockSentinel) {
+      wakeLockSentinel.release().catch(() => {});
+      wakeLockSentinel = null;
+    }
+    if (silentAudioEl) {
+      silentAudioEl.pause();
+    }
+    if (bgHeartbeatInterval) {
+      clearInterval(bgHeartbeatInterval);
+      bgHeartbeatInterval = null;
+    }
+    els.bgBadge.classList.add('hidden');
+  }
+
+  // Reativa o Wake Lock automaticamente quando o usuário volta ao app
+  document.addEventListener('visibilitychange', async () => {
+    if (isTracking && els.enableBackgroundLock.checked) {
+      if (document.visibilityState === 'visible') {
+        if ('wakeLock' in navigator && !wakeLockSentinel) {
+          try {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+          } catch (e) {}
+        }
+        if (silentAudioEl && silentAudioEl.paused) {
+          silentAudioEl.play().catch(() => {});
+        }
+      } else {
+        // Tela foi bloqueada ou minimizada: salva estado imediatamente e força leitura GPS
+        saveBackupToStorage();
+        addLog('📱 Tela bloqueada/minimizada: mantendo monitoramento em 2º plano...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => handlePosition(pos),
+          () => {},
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      }
+    }
+  });
+
+  // =========================================================================
+  // MAPA EM TEMPO REAL (LEAFLET)
+  // =========================================================================
+  function initMap() {
+    if (map) {
+      map.invalidateSize();
+      return;
+    }
+    map = L.map('realMap', { zoomControl: true }).setView([-25.4284, -49.2733], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    routePolyline = L.polyline([], {
+      color: '#0284c7',
+      weight: 6,
+      opacity: 0.9,
+      lineJoin: 'round'
+    }).addTo(map);
+
+    map.on('dragstart', () => { autoFollow = false; });
+  }
+
+  async function geocodeDestination(destText) {
+    if (!destText) return;
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(destText)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data && data.length > 0 && map) {
+        const dLat = parseFloat(data[0].lat);
+        const dLon = parseFloat(data[0].lon);
+        if (destMarker) map.removeLayer(destMarker);
+        destMarker = L.marker([dLat, dLon]).addTo(map)
+          .bindPopup(`🏁 Destino: ${destText}`)
+          .openPopup();
+        addLog(`Destino marcado no mapa: ${data[0].display_name.split(',')[0]}`);
+      }
+    } catch (e) {}
+  }
+
+  function updateMapRoute() {
+    if (!map || routePoints.length === 0) return;
+
+    const latLngs = routePoints.map(p => [p.lat, p.lon]);
+    routePolyline.setLatLngs(latLngs);
+
+    const firstPt = latLngs[0];
+    const lastPt = latLngs[latLngs.length - 1];
+
+    if (!startMarker) {
+      startMarker = L.circleMarker(firstPt, {
+        radius: 7,
+        fillColor: '#16a34a',
+        color: '#ffffff',
+        weight: 2,
+        fillOpacity: 1
+      }).addTo(map).bindPopup('🚩 Ponto de Partida');
+    }
+
+    if (!currentMarker) {
+      const pulseIcon = L.divIcon({
+        className: 'pulse-marker',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+      currentMarker = L.marker(lastPt, { icon: pulseIcon }).addTo(map);
+    } else {
+      currentMarker.setLatLng(lastPt);
+    }
+
+    if (autoFollow) {
+      map.setView(lastPt, 17);
+    }
+  }
+
+  async function publishLiveData(payloadObj) {
+    if (!sessionId) return;
+    try {
+      await fetch(`${LIVE_BROKER}/${sessionId}`, {
+        method: 'POST',
+        body: JSON.stringify(payloadObj)
+      });
+    } catch (e) {}
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function startStreamingAudioClips() {
+    if (!els.enableAudio.checked) {
+      els.audioStatusText.textContent = '🎙️ Transmissão de áudio desativada.';
+      return;
+    }
+
+    try {
+      audioStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          channelCount: 1,
+          sampleRate: 16000
+        }
+      });
+
+      isAudioActive = true;
+      clipSequence = 0;
+      els.recBadge.classList.remove('hidden');
+      els.recBadge.className = 'status-badge rec';
+      els.audioStatusText.textContent = '🔴 Gravando e enviando trechos de 15s...';
+      addLog('🎙️ Microfone ativado: enviando trechos de áudio a cada 15s.');
+
+      const recordNextSlice = () => {
+        if (!isAudioActive || !audioStream) return;
+
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+
+        const options = mimeType
+          ? { mimeType, audioBitsPerSecond: 16000 }
+          : { audioBitsPerSecond: 16000 };
+
+        let chunks = [];
+        try {
+          activeRecorder = new MediaRecorder(audioStream, options);
+        } catch (e) {
+          activeRecorder = new MediaRecorder(audioStream);
+        }
+
+        activeRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        activeRecorder.onstop = async () => {
+          if (chunks.length === 0) return;
+          const clipBlob = new Blob(chunks, { type: activeRecorder.mimeType || 'audio/webm' });
+          clipSequence += 1;
+          const seqNum = clipSequence;
+          const timeLabel = new Date().toLocaleTimeString('pt-BR');
+
+          try {
+            const base64Audio = await blobToBase64(clipBlob);
+            await publishLiveData({
+              type: 'AUDIO_CLIP',
+              seq: seqNum,
+              time: timeLabel,
+              name: els.userName.value.trim() || 'Usuário',
+              audioData: base64Audio
+            });
+            els.audioSentCount.textContent = `${seqNum} trecho(s) enviado(s)`;
+            addLog(`🔊 Trecho de áudio #${seqNum} (15s) transmitido ao vivo.`);
+          } catch (err) {
+            addLog(`Aviso: falha ao transmitir trecho #${seqNum}.`);
+          }
+        };
+
+        activeRecorder.start();
+
+        audioSliceTimer = setTimeout(() => {
+          if (activeRecorder && activeRecorder.state === 'recording') {
+            activeRecorder.stop();
+          }
+          if (isAudioActive) {
+            recordNextSlice();
+          }
+        }, 15000);
+      };
+
+      recordNextSlice();
+    } catch (err) {
+      els.audioStatusText.textContent = '⚠️ Permissão de microfone negada.';
+      addLog('Aviso: Microfone não autorizado pelo navegador.');
+    }
+  }
+
+  function stopStreamingAudioClips() {
+    isAudioActive = false;
+    if (audioSliceTimer) {
+      clearTimeout(audioSliceTimer);
+      audioSliceTimer = null;
+    }
+    if (activeRecorder && activeRecorder.state === 'recording') {
+      activeRecorder.stop();
+    }
+    if (audioStream) {
+      audioStream.getTracks().forEach(t => t.stop());
+      audioStream = null;
+    }
+    els.recBadge.classList.add('hidden');
+    els.audioStatusText.textContent = '🎙️ Transmissão de áudio encerrada.';
+  }
+
+  // Modo Espectador (Contato de Confiança)
+  function startLiveViewerMode(watchSessionId) {
+    sessionId = watchSessionId;
+    viewerStartTime = new Date();
+    els.viewerBanner.classList.remove('hidden');
+    els.setupCard.classList.add('hidden');
+    els.trackingCard.classList.remove('hidden');
+    els.ownerActions.classList.add('hidden');
+    els.ownerAudioCard.classList.add('hidden');
+    els.bgInfoBox.classList.add('hidden');
+    els.viewerAudioCard.classList.remove('hidden');
+    els.mapCardTitle.textContent = 'Acompanhamento ao Vivo';
+    els.statusBadge.textContent = 'Ao Vivo (Conectado)';
+    els.statusBadge.className = 'status-badge active';
+    els.liveChannelLabel.textContent = `ID: ${sessionId.slice(-6)}`;
+
+    setTimeout(() => initMap(), 100);
+    addLog(`Conectado ao canal ao vivo (${sessionId}). Aguardando dados...`);
+
+    let firstClipCleared = false;
+    let lastViewerMovement = new Date();
+
+    setInterval(() => {
+      if (routePoints.length > 0) {
+        const idleSec = Math.floor((new Date() - lastViewerMovement) / 1000);
+        els.statIdle.textContent = `${idleSec}s`;
+        const elapsedSec = Math.floor((new Date() - viewerStartTime) / 1000);
+        const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+        const s = String(elapsedSec % 60).padStart(2, '0');
+        els.statDuration.textContent = `${m}:${s}`;
+      }
+    }, 1000);
+
+    const eventSource = new EventSource(`${LIVE_BROKER}/${sessionId}/sse?since=all`);
+    eventSource.onmessage = (event) => {
+      try {
+        const wrapper = JSON.parse(event.data);
+        if (!wrapper.message) return;
+        const data = JSON.parse(wrapper.message);
+
+        if (data.type === 'AUDIO_CLIP' && data.audioData) {
+          if (!firstClipCleared) {
+            els.viewerClipList.innerHTML = '';
+            firstClipCleared = true;
+          }
+
+          const item = document.createElement('div');
+          item.className = 'clip-item';
+          item.innerHTML = `
+            <div class="clip-meta">
+              <span>🎙️ <strong>Trecho #${data.seq}</strong> (${data.name})</span>
+              <span>${data.time}</span>
+            </div>
+            <audio controls src="${data.audioData}"></audio>
+          `;
+          els.viewerClipList.prepend(item);
+
+          if (els.autoPlayAudio.checked) {
+            const audioEl = item.querySelector('audio');
+            audioEl.play().catch(() => {});
+          }
+          addLog(`🔊 Novo trecho de áudio #${data.seq} recebido às ${data.time}.`);
+          return;
+        }
+
+        if (data.point) {
+          if (routePoints.length > 0) {
+            const prev = routePoints[routePoints.length - 1];
+            const dist = calcDistanceMeters(prev.lat, prev.lon, data.point.lat, data.point.lon);
+            if (dist > 8) {
+              lastViewerMovement = new Date();
+              els.viewerStopWarning.classList.add('hidden');
+            }
+          } else {
+            lastViewerMovement = new Date();
+          }
+
+          routePoints.push(data.point);
+          els.statPoints.textContent = routePoints.length;
+          els.coordText.textContent = `${data.point.lat.toFixed(5)}, ${data.point.lon.toFixed(5)}`;
+          els.accuracyText.textContent = `Hora: ${data.point.time}`;
+          updateMapRoute();
+          addLog(`📍 Posição de ${data.name} atualizada às ${data.point.time}.`);
+        }
+
+        if (data.status === 'ALERT') {
+          els.statusBadge.textContent = 'ALERTA RECEBIDO';
+          els.statusBadge.className = 'status-badge alert';
+          els.viewerStopWarning.classList.remove('hidden');
+          els.viewerStopWarning.textContent = `🚨 ALERTA DE INTERRUPÇÃO: ${data.reason || 'Trajeto interrompido ou parado por muito tempo!'}`;
+          if (routePolyline) routePolyline.setStyle({ color: '#ef4444' });
+          addLog(`🚨 ALERTA: ${data.reason || 'Interrupção detectada!'}`);
+        } else if (data.status === 'SAFE') {
+          els.statusBadge.textContent = 'Chegou Bem ✅';
+          els.statusBadge.className = 'status-badge';
+          els.viewerStopWarning.classList.add('hidden');
+          addLog('✅ O usuário confirmou com senha que chegou bem ao destino!');
+        }
+      } catch (e) {}
+    };
+  }
+
+  function saveBackupToStorage() {
+    const backup = {
+      sessionId,
+      userName: els.userName.value.trim() || 'Usuário',
+      whatsapp: els.whatsappNumber.value.trim(),
+      destination: els.destination.value.trim() || 'Não informado',
+      startTime: startTime ? startTime.toISOString() : null,
+      isTracking,
+      routePoints
+    };
+    localStorage.setItem('cheguei_bem_backup', JSON.stringify(backup));
+  }
+
+  function checkPreviousInterruptedSession() {
+    const params = new URLSearchParams(window.location.search);
+    const watchIdParam = params.get('ao_vivo');
+    if (watchIdParam) {
+      startLiveViewerMode(watchIdParam);
+      return;
+    }
+
+    const saved = localStorage.getItem('cheguei_bem_backup');
+    if (saved) {
+      try {
+        const data = JSON.parse(saved);
+        if (data.isTracking && data.routePoints && data.routePoints.length > 0) {
+          sessionId = data.sessionId || generateSessionId();
+          routePoints = data.routePoints;
+          els.userName.value = data.userName || '';
+          els.whatsappNumber.value = data.whatsapp || '';
+          els.destination.value = data.destination || '';
+          startTime = data.startTime ? new Date(data.startTime) : new Date();
+          els.setupCard.classList.add('hidden');
+          els.trackingCard.classList.remove('hidden');
+          initMap();
+          updateMapRoute();
+          addLog('⚠️ Sessão anterior interrompida recuperada no mapa!');
+          triggerEmergency('O aplicativo Cheguei Bem foi fechado antes da confirmação de chegada.');
+        }
+      } catch (e) {}
+    }
+  }
+
+  function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  let lastSavedTimestamp = 0;
+
+  function handlePosition(pos) {
+    const { latitude, longitude, accuracy } = pos.coords;
+    const now = new Date();
+
+    // Evita duplicar pontos em menos de 3 segundos
+    if (now.getTime() - lastSavedTimestamp < 3000) return;
+    lastSavedTimestamp = now.getTime();
+
+    els.coordText.textContent = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+    els.accuracyText.textContent = `Precisão: ${Math.round(accuracy)}m`;
+
+    if (lastCoords) {
+      const moved = calcDistanceMeters(lastCoords.lat, lastCoords.lon, latitude, longitude);
+      if (moved > 8) lastMoveTime = now;
+    } else {
+      lastMoveTime = now;
+    }
+
+    lastCoords = { lat: latitude, lon: longitude };
+
+    const pointObj = {
+      time: now.toLocaleTimeString('pt-BR'),
+      iso: now.toISOString(),
+      lat: latitude,
+      lon: longitude,
+      acc: Math.round(accuracy)
+    };
+
+    routePoints.push(pointObj);
+    els.statPoints.textContent = routePoints.length;
+    saveBackupToStorage();
+    updateMapRoute();
+
+    publishLiveData({
+      type: 'GPS_POINT',
+      name: els.userName.value.trim() || 'Usuário',
+      dest: els.destination.value.trim() || 'Não informado',
+      status: isAlertTriggered ? 'ALERT' : 'ACTIVE',
+      point: pointObj
+    });
+
+    addLog(`Ponto #${routePoints.length} enviado ao vivo (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`);
+  }
+
+  async function startMonitoring() {
+    const phone = els.whatsappNumber.value.replace(/\D/g, '');
+    const pin = els.safePin.value.trim();
+
+    if (phone.length < 10) {
+      alert('Informe um número de WhatsApp válido com DDD.');
+      return;
+    }
+    if (pin.length !== 4) {
+      alert('Defina uma senha de 4 dígitos para encerrar com segurança.');
+      return;
+    }
+    if (!('geolocation' in navigator)) {
+      alert('Seu navegador não suporta geolocalização.');
+      return;
+    }
+
+    sessionId = generateSessionId();
+    routePoints = [];
+    startTime = new Date();
+    lastMoveTime = new Date();
+    lastCoords = null;
+    lastSavedTimestamp = 0;
+    isTracking = true;
+    isAlertTriggered = false;
+    autoFollow = true;
+
+    if (startMarker && map) { map.removeLayer(startMarker); startMarker = null; }
+    if (currentMarker && map) { map.removeLayer(currentMarker); currentMarker = null; }
+    if (destMarker && map) { map.removeLayer(destMarker); destMarker = null; }
+    if (routePolyline) routePolyline.setLatLngs([]);
+
+    els.audioSentCount.textContent = '0 trechos enviados';
+    els.setupCard.classList.add('hidden');
+    els.trackingCard.classList.remove('hidden');
+    els.statusBadge.textContent = 'Ao Vivo';
+    els.statusBadge.className = 'status-badge active';
+    els.liveChannelLabel.textContent = `ID: ${sessionId.slice(-6)}`;
+
+    setTimeout(() => {
+      initMap();
+      geocodeDestination(els.destination.value.trim());
+    }, 100);
+
+    await enableBackgroundProtection();
+    await startStreamingAudioClips();
+    addLog('Monitoramento ao vivo iniciado. Capturando GPS...');
+    saveBackupToStorage();
+
+    watchId = navigator.geolocation.watchPosition(
+      handlePosition,
+      (err) => addLog(`Erro de GPS: ${err.message}`),
+      { enableHighAccuracy: true, maximumAge: 4000, timeout: 15000 }
+    );
+
+    timerInterval = setInterval(() => {
+      if (!isTracking) return;
+      const now = new Date();
+      const elapsedSec = Math.floor((now - startTime) / 1000);
+      const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const secs = String(elapsedSec % 60).padStart(2, '0');
+      els.statDuration.textContent = `${mins}:${secs}`;
+
+      const idleSec = Math.floor((now - lastMoveTime) / 1000);
+      els.statIdle.textContent = `${idleSec}s`;
+
+      const limitSec = parseInt(els.inactivityLimit.value, 10);
+      if (idleSec >= limitSec && !isAlertTriggered) {
+        triggerEmergency(`Usuário parado no mesmo local por mais de ${Math.floor(limitSec / 60)} minutos sem confirmação.`);
+      }
+    }, 1000);
+  }
+
+  function getLiveTrackingUrl() {
+    const baseUrl = window.location.href.split('?')[0];
+    return `${baseUrl}?ao_vivo=${sessionId}`;
+  }
+
+  function shareLiveLinkWhatsApp() {
+    let phone = els.whatsappNumber.value.replace(/\D/g, '');
+    if (phone.length === 10 || phone.length === 11) phone = '55' + phone;
+
+    const name = els.userName.value.trim() || 'Estou';
+    const dest = els.destination.value.trim() || 'Não informado';
+    const lastPt = routePoints[routePoints.length - 1];
+    const liveUrl = getLiveTrackingUrl();
+
+    let msg = `🛡️ *CHEGUEI BEM - ACOMPANHE MEU TRAJETO E ÁUDIO AO VIVO*
+
+`;
+    msg += `Olá! *${name}* compartilhou o rastreamento em tempo real com você.
+`;
+    msg += `🏁 *Destino:* ${dest}
+
+`;
+
+    if (window.location.protocol.startsWith('http')) {
+      msg += `📡 *LINK AO VIVO (MAPA + ÁUDIO AMBIENTE):*
+${liveUrl}
+
+`;
+    }
+    if (lastPt) {
+      msg += `📍 *LOCALIZAÇÃO ATUAL NO GOOGLE MAPS:*
+https://maps.google.com/?q=${lastPt.lat},${lastPt.lon}
+
+`;
+    }
+    msg += `_Abra o link acima para ver onde estou andando, se parei e escutar os trechos de áudio a cada 15s._`;
+
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function sendEmergencyWhatsApp(reason) {
+    let phone = els.whatsappNumber.value.replace(/\D/g, '');
+    if (phone.length === 10 || phone.length === 11) phone = '55' + phone;
+
+    const name = els.userName.value.trim() || 'Alguém';
+    const dest = els.destination.value.trim() || 'Não informado';
+    const lastPt = routePoints[routePoints.length - 1];
+    const startPt = routePoints[0];
+    const liveUrl = getLiveTrackingUrl();
+
+    let msg = `🚨 *ALERTA DE INTERRUPÇÃO - CHEGUEI BEM* 🚨
+
+`;
+    msg += `*${name}* ativou o monitoramento e houve uma interrupção!
+`;
+    msg += `*Motivo:* ${reason}
+`;
+    msg += `*Destino:* ${dest}
+
+`;
+
+    if (window.location.protocol.startsWith('http')) {
+      msg += `📡 *ABRIR MAPA E ÁUDIOS GRAVADOS:*
+${liveUrl}
+
+`;
+    }
+    if (lastPt) {
+      msg += `📍 *ÚLTIMA LOCALIZAÇÃO REGISTRADA:*
+https://maps.google.com/?q=${lastPt.lat},${lastPt.lon}
+
+`;
+    }
+    if (startPt) {
+      msg += `🚩 *PONTO DE PARTIDA:*
+https://maps.google.com/?q=${startPt.lat},${startPt.lon}`;
+    }
+
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function buildReportText() {
+    const name = els.userName.value.trim() || 'Usuário';
+    const dest = els.destination.value.trim() || 'Não informado';
+    const startStr = startTime ? startTime.toLocaleString('pt-BR') : '--';
+    const lastPt = routePoints[routePoints.length - 1];
+
+    let text = `=== RELATÓRIO DE TRAJETO - CHEGUEI BEM ===
+`;
+    text += `Sessão ID: ${sessionId}
+`;
+    text += `Pessoa: ${name}
+`;
+    text += `Destino Pretendido: ${dest}
+`;
+    text += `Início: ${startStr}
+`;
+    text += `Total de Pontos Gravados: ${routePoints.length}
+`;
+
+    if (lastPt) {
+      text += `Última Localização: https://maps.google.com/?q=${lastPt.lat},${lastPt.lon}
+`;
+    }
+    text += `
+--- HISTÓRICO DE COORDENADAS ---
+`;
+    routePoints.forEach((p, i) => {
+      text += `${i + 1}. [${p.time}] Lat: ${p.lat.toFixed(6)}, Lon: ${p.lon.toFixed(6)} (Precisão: ${p.acc}m)
+`;
+    });
+    return text;
+  }
+
+  function downloadRouteFile() {
+    const content = buildReportText();
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateTag = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    a.href = url;
+    a.download = `cheguei-bem-trajeto-${dateTag}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    addLog('Arquivo .txt do trajeto baixado.');
+  }
+
+  function triggerEmergency(reason) {
+    isAlertTriggered = true;
+    els.statusBadge.textContent = 'ALERTA DISPARADO';
+    els.statusBadge.className = 'status-badge alert';
+    els.alertReasonText.textContent = reason;
+    els.alertModal.classList.remove('hidden');
+    els.pocketScreen.classList.add('hidden');
+    if (routePolyline) routePolyline.setStyle({ color: '#ef4444' });
+
+    publishLiveData({
+      type: 'GPS_POINT',
+      name: els.userName.value.trim() || 'Usuário',
+      status: 'ALERT',
+      reason,
+      point: routePoints[routePoints.length - 1] || null
+    });
+
+    addLog(`🚨 ALERTA: ${reason}`);
+    downloadRouteFile();
+  }
+
+  function stopSafely() {
+    isTracking = false;
+    isAlertTriggered = false;
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    if (timerInterval !== null) clearInterval(timerInterval);
+
+    disableBackgroundProtection();
+    stopStreamingAudioClips();
+    els.pocketScreen.classList.add('hidden');
+
+    publishLiveData({
+      type: 'GPS_POINT',
+      name: els.userName.value.trim() || 'Usuário',
+      status: 'SAFE',
+      point: routePoints[routePoints.length - 1] || null
+    });
+    localStorage.removeItem('cheguei_bem_backup');
+
+    els.statusBadge.textContent = 'Chegou Bem ✅';
+    els.statusBadge.className = 'status-badge';
+    addLog('✅ Chegada confirmada com segurança pelo usuário!');
+  }
+
+  document.getElementById('btnStart').addEventListener('click', startMonitoring);
+
+  document.getElementById('btnCenterMap').addEventListener('click', () => {
+    autoFollow = true;
+    if (routePoints.length > 0 && map) {
+      const last = routePoints[routePoints.length - 1];
+      map.setView([last.lat, last.lon], 17);
+    }
+  });
+
+  document.getElementById('btnShareLiveZap').addEventListener('click', shareLiveLinkWhatsApp);
+
+  // Modo Bolso (tela preta para andar com o celular no bolso sem bloquear o navegador)
+  document.getElementById('btnPocketMode').addEventListener('click', () => {
+    els.pocketScreen.classList.remove('hidden');
+  });
+
+  let lastPocketTap = 0;
+  document.getElementById('btnUnlockPocket').addEventListener('click', () => {
+    const now = Date.now();
+    if (now - lastPocketTap < 500) {
+      els.pocketScreen.classList.add('hidden');
+    }
+    lastPocketTap = now;
+  });
+
+  document.getElementById('btnPanic').addEventListener('click', () => {
+    triggerEmergency('Botão de interrupção/emergência acionado manualmente.');
+  });
+
+  document.getElementById('btnDownloadNow').addEventListener('click', downloadRouteFile);
+
+  document.getElementById('btnSafeFinish').addEventListener('click', () => {
+    els.confirmPinInput.value = '';
+    els.pinModal.classList.remove('hidden');
+  });
+
+  document.getElementById('btnCancelModal').addEventListener('click', () => {
+    els.pinModal.classList.add('hidden');
+  });
+
+  document.getElementById('btnConfirmPin').addEventListener('click', () => {
+    if (els.confirmPinInput.value.trim() === els.safePin.value.trim()) {
+      els.pinModal.classList.add('hidden');
+      stopSafely();
+    } else {
+      alert('Senha incorreta!');
+    }
+  });
+
+  document.getElementById('btnSendWhatsAppModal').addEventListener('click', () => {
+    sendEmergencyWhatsApp(els.alertReasonText.textContent);
+  });
+
+  document.getElementById('btnDownloadModal').addEventListener('click', downloadRouteFile);
+
+  document.getElementById('btnCloseAlertModal').addEventListener('click', () => {
+    els.alertModal.classList.add('hidden');
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if (isTracking && !isAlertTriggered) {
+      saveBackupToStorage();
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  checkPreviousInterruptedSession();
+</script>
+</body>
+</html>
